@@ -129,3 +129,35 @@ export async function deriveKeyFromPasskey(signature: ArrayBuffer): Promise<Cryp
     ['encrypt', 'decrypt']
   );
 }
+
+// Derive a consistent encryption key from passkey credential ID
+export async function deriveKeyFromCredentialId(credentialId: string): Promise<CryptoKey> {
+  // Create a consistent key from the credential ID
+  const encoder = new TextEncoder();
+  const credentialBuffer = encoder.encode(credentialId);
+
+  // Use PBKDF2 to derive a proper encryption key from the credential ID
+  const keyMaterial = await crypto.subtle.importKey(
+    'raw',
+    credentialBuffer,
+    'PBKDF2',
+    false,
+    ['deriveKey']
+  );
+
+  // Use a fixed salt for consistency (in production, you might want to store this)
+  const salt = encoder.encode('todo-app-passkey-salt-v1');
+
+  return await crypto.subtle.deriveKey(
+    {
+      name: 'PBKDF2',
+      salt: salt,
+      iterations: 100000,
+      hash: 'SHA-256'
+    },
+    keyMaterial,
+    { name: 'AES-GCM', length: 256 },
+    false,
+    ['encrypt', 'decrypt']
+  );
+}

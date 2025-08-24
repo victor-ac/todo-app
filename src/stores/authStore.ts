@@ -6,8 +6,9 @@ import {
   isPlatformAuthenticatorAvailable,
   registerPasskey,
   authenticateWithPasskey,
-  deriveKeyFromPasskey
+  deriveKeyFromCredentialId
 } from '../utils/webauthn';
+import { encryptedStorage } from '../utils/storage';
 
 interface AuthStore extends AuthState {
   // Actions
@@ -20,6 +21,12 @@ interface AuthStore extends AuthState {
   // State
   encryptionKey: CryptoKey | null;
   setEncryptionKey: (key: CryptoKey | null) => void;
+
+  // Storage integration
+  initializeStorage: () => Promise<void>;
+  saveAppData: (data: any) => Promise<void>;
+  loadAppData: () => Promise<any>;
+  getStorageInfo: () => any;
 }
 
 const AUTO_LOCK_TIMEOUT = 15 * 60 * 1000; // 15 minutes
@@ -39,7 +46,8 @@ export const useAuthStore = create<AuthStore>()(
         if (method === 'passkey') {
           try {
             const result = await authenticateWithPasskey(credentialId);
-            const encryptionKey = await deriveKeyFromPasskey(result.signature);
+            // Use consistent key derivation from credential ID instead of signature
+            const encryptionKey = await deriveKeyFromCredentialId(result.credentialId);
 
             set({
               isAuthenticated: true,
@@ -49,6 +57,10 @@ export const useAuthStore = create<AuthStore>()(
             });
 
             get().setEncryptionKey(encryptionKey);
+
+            // Initialize encrypted storage with the passkey-derived key
+            encryptedStorage.initWithPasskey(encryptionKey);
+
             return encryptionKey;
           } catch (error) {
             console.error('Passkey authentication failed:', error);
@@ -67,11 +79,16 @@ export const useAuthStore = create<AuthStore>()(
           lastActivity: Date.now(),
         });
         get().setEncryptionKey(null);
+
+        // Clear encrypted storage
+        encryptedStorage.clear();
       },
 
       setupPasskey: async () => {
         try {
           const credential = await registerPasskey();
+          // Use consistent key derivation from credential ID instead of mock signature
+          const encryptionKey = await deriveKeyFromCredentialId(credential.id);
 
           set({
             isAuthenticated: true,
@@ -79,6 +96,9 @@ export const useAuthStore = create<AuthStore>()(
             credentialId: credential.id,
             lastActivity: Date.now(),
           });
+
+          // Initialize encrypted storage with the passkey-derived key
+          encryptedStorage.initWithPasskey(encryptionKey);
 
           return credential.id;
         } catch (error) {
@@ -100,6 +120,39 @@ export const useAuthStore = create<AuthStore>()(
       setEncryptionKey: (key: CryptoKey | null) => {
         set({ encryptionKey: key });
       },
+
+      // Storage integration methods
+      initializeStorage: async () => {
+        const state = get();
+        if (!state.isAuthenticated) {
+          throw new Error('Must be authenticated to initialize storage');
+        }
+
+        // Storage is already initialized in login/setupPasskey
+        // This method is for future extensibility
+      },
+
+      saveAppData: async (data: any) => {
+        try {
+          await encryptedStorage.saveData(data);
+        } catch (error) {
+          console.error('Failed to save app data:', error);
+          throw error;
+        }
+      },
+
+      loadAppData: async () => {
+        try {
+          return await encryptedStorage.loadData();
+        } catch (error) {
+          console.error('Failed to load app data:', error);
+          throw error;
+        }
+      },
+
+      getStorageInfo: () => {
+        return encryptedStorage.getStorageInfo();
+      },
     }),
     {
       name: 'todo-auth',
@@ -114,7 +167,7 @@ export const useAuthStore = create<AuthStore>()(
 );
 
 // Auto-lock functionality
-let lockTimer: NodeJS.Timeout;
+let lockTimer: number;
 
 export const startAutoLock = () => {
   const checkLock = () => {
@@ -128,7 +181,7 @@ export const startAutoLock = () => {
   };
 
   clearInterval(lockTimer);
-  lockTimer = setInterval(checkLock, 60000); // Check every minute
+  lockTimer = window.setInterval(checkLock, 60000); // Check every minute
 };
 
 export const stopAutoLock = () => {
