@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { Search, XCircle } from 'lucide-react';
+import { Search, XCircle, Plus } from 'lucide-react';
 import { useTaskStore } from '../stores/taskStore';
 import { useThemeStore } from '../stores/themeStore';
 import { TaskCard } from './TaskCard';
@@ -8,6 +8,7 @@ import type { Task, TaskStatus } from '../types/data';
 
 interface TaskViewProps {
   viewType: 'themes' | 'consolidated' | 'ongoing';
+  onAddTaskForTheme?: (themeId: string) => void;
 }
 
 const PRIORITY_ORDER = { top: 4, high: 3, medium: 2, low: 1 };
@@ -20,7 +21,7 @@ const STATUS_ORDER = {
   done: 1
 };
 
-export const TaskView: React.FC<TaskViewProps> = ({ viewType }) => {
+export const TaskView: React.FC<TaskViewProps> = ({ viewType, onAddTaskForTheme }) => {
   const { tasks, updateTask, deleteTask } = useTaskStore();
   const { themes, getTheme } = useThemeStore();
 
@@ -268,19 +269,32 @@ export const TaskView: React.FC<TaskViewProps> = ({ viewType }) => {
             // Theme-grouped view
             groupedTasks.map(({ theme, tasks: themeTasks }) => (
               <div key={theme?.id || 'no-theme'} className="space-y-4">
-                <div className="flex items-center gap-3">
-                  {theme ? (
-                    <>
-                      <div
-                        className="w-6 h-6 rounded-lg border border-gray-300"
-                        style={{ backgroundColor: theme.color }}
-                      />
-                      <h2 className="text-lg font-semibold text-gray-900">{theme.name}</h2>
-                    </>
-                  ) : (
-                    <h2 className="text-lg font-semibold text-gray-500">Unknown Theme</h2>
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-3">
+                    {theme ? (
+                      <>
+                        <div
+                          className="w-6 h-6 rounded-lg border border-gray-300"
+                          style={{ backgroundColor: theme.color }}
+                        />
+                        <h2 className="text-lg font-semibold text-gray-900">{theme.name}</h2>
+                      </>
+                    ) : (
+                      <h2 className="text-lg font-semibold text-gray-500">Unknown Theme</h2>
+                    )}
+                    <span className="text-sm text-gray-500">({themeTasks.length})</span>
+                  </div>
+
+                  {/* Add Task button for this theme */}
+                  {theme && onAddTaskForTheme && (
+                    <button
+                      onClick={() => onAddTaskForTheme(theme.id)}
+                      className="flex items-center gap-1 px-3 py-1.5 text-sm font-medium text-green-600 hover:text-green-700 hover:bg-green-50 rounded-lg transition-colors border border-green-200 hover:border-green-300"
+                    >
+                      <Plus className="w-4 h-4" />
+                      Add Task
+                    </button>
                   )}
-                  <span className="text-sm text-gray-500">({themeTasks.length})</span>
                 </div>
                 <div className="grid gap-3">
                   {themeTasks.map(task => (

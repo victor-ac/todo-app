@@ -9,6 +9,12 @@ interface ViewState {
   // Actions
   setView: (view: ViewType) => void;
 
+  // New Task dialog state
+  showCreateTaskDialog: boolean;
+  preselectedThemeId: string | null;
+  openCreateTaskDialog: (themeId?: string) => void;
+  closeCreateTaskDialog: () => void;
+
   // View-specific preferences
   preferences: {
     defaultSortField: string;
@@ -46,6 +52,23 @@ export const useViewStore = create<ViewState>()(
             [key]: value,
           },
         }));
+      },
+
+      showCreateTaskDialog: false,
+      preselectedThemeId: null,
+
+      openCreateTaskDialog: (themeId) => {
+        set({
+          showCreateTaskDialog: true,
+          preselectedThemeId: themeId || null,
+        });
+      },
+
+      closeCreateTaskDialog: () => {
+        set({
+          showCreateTaskDialog: false,
+          preselectedThemeId: null,
+        });
       },
     }),
     {

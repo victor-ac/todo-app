@@ -3,6 +3,7 @@ import { Plus, AlertCircle, LayoutList, Settings, RotateCw, Rows4, Loader2, Chec
 import { AuthScreen } from './components/AuthScreen';
 import { TaskView } from './components/TaskView';
 import { TaskManagement } from './components/TaskManagement';
+import { NewTaskDialog } from './components/NewTaskDialog';
 import { Header } from './components/Header';
 import { NavigationTabs } from './components/NavigationTabs';
 import { useAuthStore, startAutoLock, stopAutoLock } from './stores/authStore';
@@ -15,7 +16,7 @@ function App() {
   const { isAuthenticated, updateActivity } = useAuthStore();
   const { isLoaded, loadData, saveData, startAutoSave, stopAutoSave } = useDataStore();
   const { createTheme } = useThemeStore();
-  const { currentView, setView } = useViewStore();
+  const { currentView, setView, openCreateTaskDialog, showCreateTaskDialog, preselectedThemeId, closeCreateTaskDialog } = useViewStore();
 
   const [isLoading, setIsLoading] = useState(false);
   const [status, setStatus] = useState<{ type: 'success' | 'error' | 'info'; message: string } | null>(null);
@@ -213,7 +214,10 @@ function App() {
               </div>
             </div>
           ) : (
-            <TaskView viewType={currentView} />
+            <TaskView
+              viewType={currentView}
+              onAddTaskForTheme={openCreateTaskDialog}
+            />
           )}
         </div>
 
@@ -236,6 +240,14 @@ function App() {
             </div>
           </div>
         )}
+
+        {/* Global New Task Dialog */}
+        <NewTaskDialog
+          isOpen={showCreateTaskDialog}
+          onClose={closeCreateTaskDialog}
+          preselectedThemeId={preselectedThemeId}
+          onSuccess={() => showStatus('success', 'Task created successfully')}
+        />
       </div>
     </div>
   );
