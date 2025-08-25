@@ -1,22 +1,13 @@
 import React, { useState, useMemo } from 'react';
-import { Search, Filter, SortAsc, SortDesc, XCircle } from 'lucide-react';
+import { Search, XCircle } from 'lucide-react';
 import { useTaskStore } from '../stores/taskStore';
 import { useThemeStore } from '../stores/themeStore';
 import { TaskCard } from './TaskCard';
-import type { Task, TaskStatus, TaskPriority } from '../types/data';
+import { SearchControls, type SortField, type SortDirection, type FilterOptions } from './SearchControls';
+import type { Task, TaskStatus } from '../types/data';
 
 interface TaskViewProps {
   viewType: 'themes' | 'consolidated' | 'ongoing';
-}
-
-type SortField = 'name' | 'status' | 'priority' | 'createdAt' | 'updatedAt' | 'theme';
-type SortDirection = 'asc' | 'desc';
-
-interface FilterOptions {
-  status?: TaskStatus[];
-  priority?: TaskPriority[];
-  themeId?: string[];
-  searchQuery?: string;
 }
 
 const PRIORITY_ORDER = { top: 4, high: 3, medium: 2, low: 1 };
@@ -40,38 +31,39 @@ export const TaskView: React.FC<TaskViewProps> = ({ viewType }) => {
   const [showFilters, setShowFilters] = useState(false);
   const [deleteConfirmation, setDeleteConfirmation] = useState<{ taskId: string; taskName: string } | null>(null);
 
+  // Add toggle for showing completed tasks in theme view
+  const [showCompletedTasks, setShowCompletedTasks] = useState(false);
+
   // Filter and sort tasks
   const filteredAndSortedTasks = useMemo(() => {
     let filteredTasks = tasks;
 
-    // Apply view-specific filtering
-    if (viewType === 'ongoing') {
-      filteredTasks = tasks.filter(task => task.status === 'in progress');
-    }
-
-    // Apply search filter
-    if (searchQuery.trim()) {
-      const query = searchQuery.toLowerCase();
+    // Apply search query
+    if (searchQuery) {
       filteredTasks = filteredTasks.filter(task =>
-        task.name.toLowerCase().includes(query) ||
-        task.notes.toLowerCase().includes(query) ||
-        getTheme(task.themeId)?.name.toLowerCase().includes(query)
+        task.name.toLowerCase().includes(searchQuery.toLowerCase())
       );
     }
 
-    // Apply status filter
-    if (filters.status && filters.status.length > 0) {
+    // Apply filters
+    if (filters.status) {
       filteredTasks = filteredTasks.filter(task => filters.status!.includes(task.status));
     }
-
-    // Apply priority filter
-    if (filters.priority && filters.priority.length > 0) {
+    if (filters.priority) {
       filteredTasks = filteredTasks.filter(task => filters.priority!.includes(task.priority));
     }
-
-    // Apply theme filter
-    if (filters.themeId && filters.themeId.length > 0) {
+    if (filters.themeId) {
       filteredTasks = filteredTasks.filter(task => filters.themeId!.includes(task.themeId));
+    }
+
+    // Apply view-specific filtering
+    if (viewType === 'ongoing') {
+      filteredTasks = filteredTasks.filter(task => task.status === 'in progress');
+    }
+
+    // For theme view, filter out completed tasks unless toggle is on
+    if (viewType === 'themes' && !showCompletedTasks) {
+      filteredTasks = filteredTasks.filter(task => task.status !== 'done');
     }
 
     // Sort tasks
@@ -113,7 +105,7 @@ export const TaskView: React.FC<TaskViewProps> = ({ viewType }) => {
     });
 
     return sortedTasks;
-  }, [tasks, searchQuery, sortField, sortDirection, filters, viewType, getTheme]);
+  }, [tasks, searchQuery, filters, sortField, sortDirection, viewType, getTheme, showCompletedTasks]);
 
   // Group tasks by theme for theme view
   const groupedTasks = useMemo(() => {
@@ -146,10 +138,6 @@ export const TaskView: React.FC<TaskViewProps> = ({ viewType }) => {
     }
   };
 
-  const handleStatusChange = (taskId: string, newStatus: TaskStatus) => {
-    updateTask(taskId, { status: newStatus });
-  };
-
   const toggleFilter = (type: keyof FilterOptions, value: string) => {
     setFilters(prev => {
       const currentValues = prev[type] as string[] || [];
@@ -169,171 +157,53 @@ export const TaskView: React.FC<TaskViewProps> = ({ viewType }) => {
     setSearchQuery('');
   };
 
+  const handleStatusChange = (taskId: string, newStatus: TaskStatus) => {
+    updateTask(taskId, { status: newStatus });
+  };
+
   return (
     <div className="space-y-6">
       {/* Search and Controls */}
-      <div className="bg-white/80 backdrop-blur-sm border border-gray-200 rounded-xl p-4 shadow-sm">
-        {viewType === 'ongoing' ? (
-          // Simplified controls for ongoing tab - no search, only priority/status sort and filters
-          <div className="flex items-center justify-center gap-4">
-            <select
-              value={sortField}
-              onChange={(e) => setSortField(e.target.value as SortField)}
-              className="px-3 py-2 border border-gray-200 rounded-lg text-sm bg-white"
-              style={{ minWidth: '165px' }}
-            >
-              <option value="priority">Sort by Priority</option>
-              <option value="status">Sort by Status</option>
-            </select>
+      <SearchControls
+        searchQuery={searchQuery}
+        onSearchChange={setSearchQuery}
+        sortField={sortField}
+        sortDirection={sortDirection}
+        onSortFieldChange={setSortField}
+        onSortToggle={() => handleSort(sortField)}
+        filters={filters}
+        onFilterToggle={toggleFilter}
+        onClearFilters={clearFilters}
+        showFilters={showFilters}
+        onToggleFilters={() => setShowFilters(!showFilters)}
+        themes={themes}
+        isSimplified={viewType === 'ongoing'}
+        availableSortFields={viewType === 'ongoing' ? ['priority', 'status'] : ['priority', 'status', 'name', 'theme', 'updatedAt', 'createdAt']}
+      />
 
-            <button
-              onClick={() => handleSort(sortField)}
-              className="p-2 border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors"
-            >
-              {sortDirection === 'asc' ?
-                <SortAsc className="w-4 h-4" /> :
-                <SortDesc className="w-4 h-4" />
-              }
-            </button>
-
-            <button
-              onClick={() => setShowFilters(!showFilters)}
-              className={`p-2 border rounded-lg transition-colors ${
-                showFilters ? 'bg-blue-50 border-blue-200 text-blue-600' : 'border-gray-200 hover:bg-gray-50'
-              }`}
-            >
-              <Filter className="w-4 h-4" />
-            </button>
-          </div>
-        ) : (
-          // Full controls for other tabs
-          <div className="flex flex-col sm:flex-row gap-4">
-            {/* Search */}
-            <div className="relative flex-1">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
+      {/* Show Completed Tasks Toggle - Only for theme view */}
+      {viewType === 'themes' && (
+        <div className="bg-white/80 backdrop-blur-sm border border-gray-200 rounded-xl p-4 shadow-sm">
+          <div className="flex items-center justify-between">
+            <span className="text-sm font-medium text-gray-700">Show completed tasks</span>
+            <label className="relative inline-flex items-center cursor-pointer">
               <input
-                type="text"
-                placeholder="Search tasks, notes, or themes..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full pl-10 pr-4 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                type="checkbox"
+                checked={showCompletedTasks}
+                onChange={(e) => setShowCompletedTasks(e.target.checked)}
+                className="sr-only peer"
               />
-            </div>
-
-            {/* Sort Controls */}
-            <div className="flex items-center gap-2">
-              <select
-                value={sortField}
-                onChange={(e) => setSortField(e.target.value as SortField)}
-                className="px-3 py-2 border border-gray-200 rounded-lg text-sm bg-white"
-                style={{ minWidth: '165px' }}
-              >
-                <option value="priority">Sort by Priority</option>
-                <option value="status">Sort by Status</option>
-                <option value="name">Sort by Name</option>
-                <option value="theme">Sort by Theme</option>
-                <option value="updatedAt">Sort by Updated</option>
-                <option value="createdAt">Sort by Created</option>
-              </select>
-
-              <button
-                onClick={() => handleSort(sortField)}
-                className="p-2 border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors"
-              >
-                {sortDirection === 'asc' ?
-                  <SortAsc className="w-4 h-4" /> :
-                  <SortDesc className="w-4 h-4" />
-                }
-              </button>
-
-              <button
-                onClick={() => setShowFilters(!showFilters)}
-                className={`p-2 border rounded-lg transition-colors ${
-                  showFilters ? 'bg-blue-50 border-blue-200 text-blue-600' : 'border-gray-200 hover:bg-gray-50'
-                }`}
-              >
-                <Filter className="w-4 h-4" />
-              </button>
-            </div>
+              <div className={`relative w-11 h-6 rounded-full peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 transition-colors ${
+                showCompletedTasks ? 'bg-blue-600' : 'bg-gray-200'
+              }`}>
+                <div className={`absolute top-[2px] left-[2px] bg-white w-5 h-5 rounded-full transition-transform ${
+                  showCompletedTasks ? 'translate-x-5' : 'translate-x-0'
+                }`}></div>
+              </div>
+            </label>
           </div>
-        )}
-
-        {/* Filters */}
-        {showFilters && (
-          <div className="mt-4 pt-4 border-t border-gray-200">
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              {/* Status Filter */}
-              <div>
-                <h4 className="text-sm font-medium text-gray-700 mb-2">Status</h4>
-                <div className="space-y-1">
-                  {(['pending', 'in progress', 'next', 'blocked', 'postponed', 'done'] as TaskStatus[]).map(status => (
-                    <label key={status} className="flex items-center gap-2">
-                      <input
-                        type="checkbox"
-                        checked={filters.status?.includes(status) || false}
-                        onChange={() => toggleFilter('status', status)}
-                        className="rounded border-gray-300"
-                      />
-                      <span className="text-sm capitalize">{status}</span>
-                    </label>
-                  ))}
-                </div>
-              </div>
-
-              {/* Priority Filter */}
-              <div>
-                <h4 className="text-sm font-medium text-gray-700 mb-2">Priority</h4>
-                <div className="space-y-1">
-                  {(['top', 'high', 'medium', 'low'] as TaskPriority[]).map(priority => (
-                    <label key={priority} className="flex items-center gap-2">
-                      <input
-                        type="checkbox"
-                        checked={filters.priority?.includes(priority) || false}
-                        onChange={() => toggleFilter('priority', priority)}
-                        className="rounded border-gray-300"
-                      />
-                      <span className="text-sm capitalize">{priority}</span>
-                    </label>
-                  ))}
-                </div>
-              </div>
-
-              {/* Theme Filter */}
-              <div>
-                <h4 className="text-sm font-medium text-gray-700 mb-2">Theme</h4>
-                <div className="space-y-1 max-h-32 overflow-y-auto">
-                  {themes.map(theme => (
-                    <label key={theme.id} className="flex items-center gap-2">
-                      <input
-                        type="checkbox"
-                        checked={filters.themeId?.includes(theme.id) || false}
-                        onChange={() => toggleFilter('themeId', theme.id)}
-                        className="rounded border-gray-300"
-                      />
-                      <div className="flex items-center gap-2">
-                        <div
-                          className="w-3 h-3 rounded-full border border-gray-300"
-                          style={{ backgroundColor: theme.color }}
-                        />
-                        <span className="text-sm">{theme.name}</span>
-                      </div>
-                    </label>
-                  ))}
-                </div>
-              </div>
-            </div>
-
-            <div className="mt-4 flex justify-end">
-              <button
-                onClick={clearFilters}
-                className="text-sm text-blue-600 hover:text-blue-700 font-medium"
-              >
-                Clear all filters
-              </button>
-            </div>
-          </div>
-        )}
-      </div>
+        </div>
+      )}
 
       {/* Content */}
       {filteredAndSortedTasks.length === 0 ? (
@@ -343,10 +213,7 @@ export const TaskView: React.FC<TaskViewProps> = ({ viewType }) => {
           </div>
           <h3 className="text-lg font-medium text-gray-900 mb-2">No tasks found</h3>
           <p className="text-gray-500">
-            {searchQuery || Object.keys(filters).length > 0
-              ? 'Try adjusting your search or filters'
-              : 'Create your first task to get started'
-            }
+            Create your first task to get started
           </p>
         </div>
       ) : (
