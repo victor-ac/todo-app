@@ -1,0 +1,869 @@
+import { useState, useMemo } from 'react';
+import {
+  Plus,
+  Search,
+  Eye,
+  List,
+  Clock,
+  CheckCircle2,
+  AlertTriangle,
+  Calendar,
+  BarChart3,
+  Grid3X3,
+  Layers,
+  Edit2,
+  Save,
+  X
+} from 'lucide-react';
+import { useThemeStore } from '../stores/themeStore';
+import { useTaskStore } from '../stores/taskStore';
+import type { CreateTaskData, TaskStatus, TaskPriority, Task, Theme } from '../types/data';
+
+type ViewType = 'all' | 'by-theme' | 'ongoing' | 'analytics';
+type SortOption = 'name' | 'priority' | 'status' | 'created' | 'updated';
+type FilterOption = 'all' | 'pending' | 'in progress' | 'done' | 'blocked' | 'postponed' | 'next';
+
+const STATUS_CONFIG = {
+  'pending': { icon: Clock, color: 'text-yellow-600', bg: 'bg-yellow-100' },
+  'in progress': { icon: AlertTriangle, color: 'text-blue-600', bg: 'bg-blue-100' },
+  'done': { icon: CheckCircle2, color: 'text-green-600', bg: 'bg-green-100' },
+  'blocked': { icon: AlertTriangle, color: 'text-red-600', bg: 'bg-red-100' },
+  'postponed': { icon: Calendar, color: 'text-gray-600', bg: 'bg-gray-100' },
+  'next': { icon: Eye, color: 'text-purple-600', bg: 'bg-purple-100' },
+};
+
+const PRIORITY_ORDER = { 'top': 4, 'high': 3, 'medium': 2, 'low': 1 };
+
+export function TaskManagement() {
+  const { themes } = useThemeStore();
+  const { tasks, createTask, updateTask, deleteTask, getTasksByTheme } = useTaskStore();
+
+  const [currentView, setCurrentView] = useState<ViewType>('all');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [sortBy, setSortBy] = useState<SortOption>('created');
+  const [filterBy, setFilterBy] = useState<FilterOption>('all');
+  const [showCreateTask, setShowCreateTask] = useState(false);
+  const [selectedThemeFilter, setSelectedThemeFilter] = useState<string>('all');
+
+  // Task form state
+  const [newTaskName, setNewTaskName] = useState('');
+  const [selectedThemeId, setSelectedThemeId] = useState('');
+  const [taskPriority, setTaskPriority] = useState<TaskPriority>('medium');
+
+  // Edit state
+  const [editingTask, setEditingTask] = useState<Task | null>(null);
+  const [editingTheme, setEditingTheme] = useState<Theme | null>(null);
+  const [editTaskName, setEditTaskName] = useState('');
+  const [editTaskThemeId, setEditTaskThemeId] = useState('');
+  const [editTaskPriority, setEditTaskPriority] = useState<TaskPriority>('medium');
+  const [editThemeName, setEditThemeName] = useState('');
+  const [editThemeColor, setEditThemeColor] = useState('');
+
+  // Filter and sort tasks
+  const filteredAndSortedTasks = useMemo(() => {
+    let filtered = tasks.filter(task => {
+      // Text search
+      if (searchQuery && !task.name.toLowerCase().includes(searchQuery.toLowerCase())) {
+        return false;
+      }
+
+      // Status filter
+      if (filterBy !== 'all' && task.status !== filterBy) {
+        return false;
+      }
+
+      // Theme filter
+      if (selectedThemeFilter !== 'all' && task.themeId !== selectedThemeFilter) {
+        return false;
+      }
+
+      return true;
+    });
+
+    // Sort tasks
+    filtered.sort((a, b) => {
+      switch (sortBy) {
+        case 'name':
+          return a.name.localeCompare(b.name);
+        case 'priority':
+          return PRIORITY_ORDER[b.priority] - PRIORITY_ORDER[a.priority];
+        case 'status':
+          return a.status.localeCompare(b.status);
+        case 'created':
+          return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+        case 'updated':
+          return new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime();
+        default:
+          return 0;
+      }
+    });
+
+    return filtered;
+  }, [tasks, searchQuery, sortBy, filterBy, selectedThemeFilter]);
+
+  // Get ongoing tasks (not done, not postponed)
+  const ongoingTasks = useMemo(() => {
+    return tasks.filter(task => !['done', 'postponed'].includes(task.status));
+  }, [tasks]);
+
+  // Analytics data
+  const analytics = useMemo(() => {
+    const statusCounts = tasks.reduce((acc, task) => {
+      acc[task.status] = (acc[task.status] || 0) + 1;
+      return acc;
+    }, {} as Record<TaskStatus, number>);
+
+    const priorityCounts = tasks.reduce((acc, task) => {
+      acc[task.priority] = (acc[task.priority] || 0) + 1;
+      return acc;
+    }, {} as Record<TaskPriority, number>);
+
+    const themeCounts = tasks.reduce((acc, task) => {
+      const theme = themes.find(t => t.id === task.themeId);
+      const themeName = theme?.name || 'Unknown';
+      acc[themeName] = (acc[themeName] || 0) + 1;
+      return acc;
+    }, {} as Record<string, number>);
+
+    const completionRate = tasks.length > 0 ? (statusCounts.done || 0) / tasks.length * 100 : 0;
+
+    return { statusCounts, priorityCounts, themeCounts, completionRate };
+  }, [tasks, themes]);
+
+  const handleCreateTask = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newTaskName.trim() || !selectedThemeId) return;
+
+    try {
+      const taskData: CreateTaskData = {
+        name: newTaskName.trim(),
+        themeId: selectedThemeId,
+        priority: taskPriority,
+        status: 'pending',
+      };
+
+      createTask(taskData);
+      setNewTaskName('');
+      setSelectedThemeId('');
+      setTaskPriority('medium');
+      setShowCreateTask(false);
+    } catch (error) {
+      console.error('Failed to create task:', error);
+    }
+  };
+
+  // Edit handlers
+  const handleEditTask = (task: Task) => {
+    setEditingTask(task);
+    setEditTaskName(task.name);
+    setEditTaskThemeId(task.themeId);
+    setEditTaskPriority(task.priority);
+  };
+
+  const handleUpdateTask = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingTask || !editTaskName.trim() || !editTaskThemeId) return;
+
+    try {
+      updateTask(editingTask.id, {
+        name: editTaskName.trim(),
+        themeId: editTaskThemeId,
+        priority: editTaskPriority,
+      });
+      setEditingTask(null);
+      setEditTaskName('');
+      setEditTaskThemeId('');
+      setEditTaskPriority('medium');
+    } catch (error) {
+      console.error('Failed to update task:', error);
+    }
+  };
+
+  const handleEditTheme = (theme: Theme) => {
+    setEditingTheme(theme);
+    setEditThemeName(theme.name);
+    setEditThemeColor(theme.color);
+  };
+
+  const handleUpdateTheme = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingTheme || !editThemeName.trim() || !editThemeColor) return;
+
+    try {
+      // We need to add updateTheme method to themeStore
+      const { updateTheme } = useThemeStore.getState();
+      updateTheme(editingTheme.id, {
+        name: editThemeName.trim(),
+        color: editThemeColor,
+      });
+      setEditingTheme(null);
+      setEditThemeName('');
+      setEditThemeColor('');
+    } catch (error) {
+      console.error('Failed to update theme:', error);
+    }
+  };
+
+  const renderTaskCard = (task: Task) => {
+    const theme = themes.find(t => t.id === task.themeId);
+    const StatusIcon = STATUS_CONFIG[task.status].icon;
+
+    return (
+      <div key={task.id} className="bg-white/80 backdrop-blur-sm border border-white/20 rounded-xl p-4 shadow-sm hover:shadow-md transition-shadow">
+        <div className="flex items-start justify-between mb-3">
+          <div className="flex items-center gap-3 flex-1">
+            {theme && (
+              <div
+                className="w-4 h-4 rounded-full border border-white shadow-sm flex-shrink-0"
+                style={{ backgroundColor: theme.color }}
+              />
+            )}
+            <div className="flex-1 min-w-0">
+              <h3 className="font-medium text-gray-900 truncate">{task.name}</h3>
+              <p className="text-sm text-gray-500">{theme?.name || 'Unknown Theme'}</p>
+            </div>
+          </div>
+          <div className={`flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium ${STATUS_CONFIG[task.status].bg} ${STATUS_CONFIG[task.status].color}`}>
+            <StatusIcon className="w-3 h-3" />
+            <span className="capitalize">{task.status}</span>
+          </div>
+        </div>
+
+        <div className="flex items-center justify-between text-sm">
+          <div className="flex items-center gap-4">
+            <span className={`px-2 py-1 rounded text-xs font-medium ${
+              task.priority === 'top' ? 'bg-red-100 text-red-700' :
+              task.priority === 'high' ? 'bg-orange-100 text-orange-700' :
+              task.priority === 'medium' ? 'bg-blue-100 text-blue-700' :
+              'bg-gray-100 text-gray-700'
+            }`}>
+              {task.priority.toUpperCase()}
+            </span>
+            <span className="text-gray-500">
+              {new Date(task.createdAt).toLocaleDateString()}
+            </span>
+          </div>
+          <div className="flex items-center gap-2">
+            <select
+              value={task.status}
+              onChange={(e) => updateTask(task.id, { status: e.target.value as TaskStatus })}
+              className="text-xs border border-gray-200 rounded px-2 py-1 bg-white"
+            >
+              <option value="pending">Pending</option>
+              <option value="in progress">In Progress</option>
+              <option value="done">Done</option>
+              <option value="blocked">Blocked</option>
+              <option value="postponed">Postponed</option>
+              <option value="next">Next</option>
+            </select>
+            <button
+              onClick={() => handleEditTask(task)}
+              className="flex items-center gap-1 text-blue-600 hover:text-blue-700 text-xs px-2 py-1 rounded hover:bg-blue-50 transition-colors"
+            >
+              <Edit2 className="w-3 h-3" />
+              Edit
+            </button>
+            <button
+              onClick={() => deleteTask(task.id)}
+              className="text-red-600 hover:text-red-700 text-xs px-2 py-1 rounded hover:bg-red-50 transition-colors"
+            >
+              Delete
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  };
+
+  return (
+    <div className="space-y-6">
+      {/* View Navigation */}
+      <div className="flex flex-wrap gap-4 justify-between items-center">
+        <div className="flex flex-wrap gap-2">
+          <button
+            onClick={() => setCurrentView('all')}
+            className={`flex items-center gap-2 px-4 py-2 rounded-lg font-medium transition-colors ${
+              currentView === 'all'
+                ? 'bg-blue-600 text-white shadow-md'
+                : 'bg-white/80 text-gray-700 hover:bg-white border border-white/20'
+            }`}
+          >
+            <Grid3X3 className="w-4 h-4" />
+            All Tasks ({filteredAndSortedTasks.length})
+          </button>
+          <button
+            onClick={() => setCurrentView('by-theme')}
+            className={`flex items-center gap-2 px-4 py-2 rounded-lg font-medium transition-colors ${
+              currentView === 'by-theme'
+                ? 'bg-blue-600 text-white shadow-md'
+                : 'bg-white/80 text-gray-700 hover:bg-white border border-white/20'
+            }`}
+          >
+            <Layers className="w-4 h-4" />
+            By Theme
+          </button>
+          <button
+            onClick={() => setCurrentView('ongoing')}
+            className={`flex items-center gap-2 px-4 py-2 rounded-lg font-medium transition-colors ${
+              currentView === 'ongoing'
+                ? 'bg-blue-600 text-white shadow-md'
+                : 'bg-white/80 text-gray-700 hover:bg-white border border-white/20'
+            }`}
+          >
+            <Clock className="w-4 h-4" />
+            Ongoing ({ongoingTasks.length})
+          </button>
+          <button
+            onClick={() => setCurrentView('analytics')}
+            className={`flex items-center gap-2 px-4 py-2 rounded-lg font-medium transition-colors ${
+              currentView === 'analytics'
+                ? 'bg-blue-600 text-white shadow-md'
+                : 'bg-white/80 text-gray-700 hover:bg-white border border-white/20'
+            }`}
+          >
+            <BarChart3 className="w-4 h-4" />
+            Analytics
+          </button>
+        </div>
+
+        <button
+          onClick={() => setShowCreateTask(true)}
+          className="flex items-center gap-2 px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors font-medium"
+        >
+          <Plus className="w-4 h-4" />
+          New Task
+        </button>
+      </div>
+
+      {/* Filters and Search (for task views) */}
+      {currentView !== 'analytics' && (
+        <div className="bg-white/80 backdrop-blur-sm rounded-xl border border-white/20 p-4">
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+            {/* Search */}
+            <div className="relative">
+              <Search className="w-4 h-4 absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
+              <input
+                type="text"
+                placeholder="Search tasks..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="w-full pl-10 pr-4 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              />
+            </div>
+
+            {/* Status Filter */}
+            <select
+              value={filterBy}
+              onChange={(e) => setFilterBy(e.target.value as FilterOption)}
+              className="px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+            >
+              <option value="all">All Status</option>
+              <option value="pending">Pending</option>
+              <option value="in progress">In Progress</option>
+              <option value="done">Done</option>
+              <option value="blocked">Blocked</option>
+              <option value="postponed">Postponed</option>
+              <option value="next">Next</option>
+            </select>
+
+            {/* Theme Filter */}
+            <select
+              value={selectedThemeFilter}
+              onChange={(e) => setSelectedThemeFilter(e.target.value)}
+              className="px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+            >
+              <option value="all">All Themes</option>
+              {themes.map((theme) => (
+                <option key={theme.id} value={theme.id}>
+                  {theme.name}
+                </option>
+              ))}
+            </select>
+
+            {/* Sort */}
+            <select
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value as SortOption)}
+              className="px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+            >
+              <option value="created">Sort by Created</option>
+              <option value="updated">Sort by Updated</option>
+              <option value="name">Sort by Name</option>
+              <option value="priority">Sort by Priority</option>
+              <option value="status">Sort by Status</option>
+            </select>
+          </div>
+        </div>
+      )}
+
+      {/* Content based on current view */}
+      {currentView === 'all' && (
+        <div className="space-y-4">
+          <h2 className="text-xl font-semibold text-gray-900">
+            All Tasks ({filteredAndSortedTasks.length})
+          </h2>
+          {filteredAndSortedTasks.length === 0 ? (
+            <div className="text-center py-12 bg-white/80 backdrop-blur-sm rounded-xl border border-white/20">
+              <List className="w-12 h-12 text-gray-400 mx-auto mb-4" />
+              <h3 className="text-lg font-medium text-gray-900 mb-2">
+                {searchQuery || filterBy !== 'all' || selectedThemeFilter !== 'all'
+                  ? 'No tasks match your filters'
+                  : 'No tasks yet'
+                }
+              </h3>
+              <p className="text-gray-500">
+                {searchQuery || filterBy !== 'all' || selectedThemeFilter !== 'all'
+                  ? 'Try adjusting your search or filters'
+                  : 'Create your first task to get started'
+                }
+              </p>
+            </div>
+          ) : (
+            <div className="grid gap-4">
+              {filteredAndSortedTasks.map(renderTaskCard)}
+            </div>
+          )}
+        </div>
+      )}
+
+      {currentView === 'by-theme' && (
+        <div className="space-y-6">
+          <h2 className="text-xl font-semibold text-gray-900">Tasks by Theme</h2>
+          {themes.length === 0 ? (
+            <div className="text-center py-12 bg-white/80 backdrop-blur-sm rounded-xl border border-white/20">
+              <Layers className="w-12 h-12 text-gray-400 mx-auto mb-4" />
+              <h3 className="text-lg font-medium text-gray-900 mb-2">No themes yet</h3>
+              <p className="text-gray-500">Create themes first to organize your tasks</p>
+            </div>
+          ) : (
+            <div className="space-y-6">
+              {themes.map((theme) => {
+                const themeTasks = getTasksByTheme(theme.id).filter(task => {
+                  if (searchQuery && !task.name.toLowerCase().includes(searchQuery.toLowerCase())) {
+                    return false;
+                  }
+                  if (filterBy !== 'all' && task.status !== filterBy) {
+                    return false;
+                  }
+                  return true;
+                });
+
+                return (
+                  <div key={theme.id} className="bg-white/80 backdrop-blur-sm rounded-xl border border-white/20 p-6">
+                    <div className="flex items-center justify-between mb-4">
+                      <div className="flex items-center gap-3">
+                        <div
+                          className="w-6 h-6 rounded-lg border-2 border-white shadow-sm"
+                          style={{ backgroundColor: theme.color }}
+                        />
+                        <h3 className="text-lg font-semibold text-gray-900">{theme.name}</h3>
+                        <span className="text-sm text-gray-500">({themeTasks.length} tasks)</span>
+                      </div>
+                      <button
+                        onClick={() => handleEditTheme(theme)}
+                        className="flex items-center gap-1 text-blue-600 hover:text-blue-700 text-sm px-3 py-1 rounded hover:bg-blue-50 transition-colors"
+                      >
+                        <Edit2 className="w-4 h-4" />
+                        Edit Theme
+                      </button>
+                    </div>
+
+                    {themeTasks.length === 0 ? (
+                      <p className="text-gray-500 py-4">No tasks in this theme</p>
+                    ) : (
+                      <div className="grid gap-3">
+                        {themeTasks.map(renderTaskCard)}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      )}
+
+      {currentView === 'ongoing' && (
+        <div className="space-y-4">
+          <h2 className="text-xl font-semibold text-gray-900">
+            Ongoing Tasks ({ongoingTasks.length})
+          </h2>
+          <p className="text-gray-600">Tasks that are not completed or postponed</p>
+
+          {ongoingTasks.length === 0 ? (
+            <div className="text-center py-12 bg-white/80 backdrop-blur-sm rounded-xl border border-white/20">
+              <CheckCircle2 className="w-12 h-12 text-green-400 mx-auto mb-4" />
+              <h3 className="text-lg font-medium text-gray-900 mb-2">All caught up!</h3>
+              <p className="text-gray-500">No ongoing tasks at the moment</p>
+            </div>
+          ) : (
+            <div className="grid gap-4">
+              {ongoingTasks
+                .filter(task => {
+                  if (searchQuery && !task.name.toLowerCase().includes(searchQuery.toLowerCase())) {
+                    return false;
+                  }
+                  if (selectedThemeFilter !== 'all' && task.themeId !== selectedThemeFilter) {
+                    return false;
+                  }
+                  return true;
+                })
+                .map(renderTaskCard)}
+            </div>
+          )}
+        </div>
+      )}
+
+      {currentView === 'analytics' && (
+        <div className="space-y-6">
+          <h2 className="text-xl font-semibold text-gray-900">Task Analytics</h2>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+            {/* Overview Stats */}
+            <div className="bg-white/80 backdrop-blur-sm rounded-xl border border-white/20 p-6">
+              <h3 className="text-sm font-medium text-gray-500 mb-2">Total Tasks</h3>
+              <p className="text-3xl font-bold text-gray-900">{tasks.length}</p>
+            </div>
+            <div className="bg-white/80 backdrop-blur-sm rounded-xl border border-white/20 p-6">
+              <h3 className="text-sm font-medium text-gray-500 mb-2">Completion Rate</h3>
+              <p className="text-3xl font-bold text-green-600">{analytics.completionRate.toFixed(1)}%</p>
+            </div>
+            <div className="bg-white/80 backdrop-blur-sm rounded-xl border border-white/20 p-6">
+              <h3 className="text-sm font-medium text-gray-500 mb-2">Active Themes</h3>
+              <p className="text-3xl font-bold text-blue-600">{themes.length}</p>
+            </div>
+            <div className="bg-white/80 backdrop-blur-sm rounded-xl border border-white/20 p-6">
+              <h3 className="text-sm font-medium text-gray-500 mb-2">Ongoing Tasks</h3>
+              <p className="text-3xl font-bold text-orange-600">{ongoingTasks.length}</p>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            {/* Status Distribution */}
+            <div className="bg-white/80 backdrop-blur-sm rounded-xl border border-white/20 p-6">
+              <h3 className="text-lg font-semibold text-gray-900 mb-4">Status Distribution</h3>
+              <div className="space-y-3">
+                {Object.entries(analytics.statusCounts).map(([status, count]) => {
+                  const StatusIcon = STATUS_CONFIG[status as TaskStatus].icon;
+                  const percentage = tasks.length > 0 ? (count / tasks.length * 100).toFixed(1) : '0';
+
+                  return (
+                    <div key={status} className="flex items-center justify-between">
+                      <div className="flex items-center gap-3">
+                        <div className={`flex items-center gap-1 px-2 py-1 rounded text-xs font-medium ${STATUS_CONFIG[status as TaskStatus].bg} ${STATUS_CONFIG[status as TaskStatus].color}`}>
+                          <StatusIcon className="w-3 h-3" />
+                          <span className="capitalize">{status}</span>
+                        </div>
+                        <span className="text-sm text-gray-600">{count} tasks</span>
+                      </div>
+                      <span className="text-sm font-medium text-gray-900">{percentage}%</span>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Priority Distribution */}
+            <div className="bg-white/80 backdrop-blur-sm rounded-xl border border-white/20 p-6">
+              <h3 className="text-lg font-semibold text-gray-900 mb-4">Priority Distribution</h3>
+              <div className="space-y-3">
+                {Object.entries(analytics.priorityCounts).map(([priority, count]) => {
+                  const percentage = tasks.length > 0 ? (count / tasks.length * 100).toFixed(1) : '0';
+
+                  return (
+                    <div key={priority} className="flex items-center justify-between">
+                      <div className="flex items-center gap-3">
+                        <span className={`px-2 py-1 rounded text-xs font-medium ${
+                          priority === 'top' ? 'bg-red-100 text-red-700' :
+                          priority === 'high' ? 'bg-orange-100 text-orange-700' :
+                          priority === 'medium' ? 'bg-blue-100 text-blue-700' :
+                          'bg-gray-100 text-gray-700'
+                        }`}>
+                          {priority.toUpperCase()}
+                        </span>
+                        <span className="text-sm text-gray-600">{count} tasks</span>
+                      </div>
+                      <span className="text-sm font-medium text-gray-900">{percentage}%</span>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Theme Distribution */}
+            <div className="bg-white/80 backdrop-blur-sm rounded-xl border border-white/20 p-6 lg:col-span-2">
+              <h3 className="text-lg font-semibold text-gray-900 mb-4">Tasks by Theme</h3>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                {Object.entries(analytics.themeCounts).map(([themeName, count]) => {
+                  const theme = themes.find(t => t.name === themeName);
+                  const percentage = tasks.length > 0 ? (count / tasks.length * 100).toFixed(1) : '0';
+
+                  return (
+                    <div key={themeName} className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
+                      <div className="flex items-center gap-3">
+                        {theme && (
+                          <div
+                            className="w-4 h-4 rounded-full border border-white shadow-sm"
+                            style={{ backgroundColor: theme.color }}
+                          />
+                        )}
+                        <div>
+                          <span className="text-sm font-medium text-gray-900">{themeName}</span>
+                          <p className="text-xs text-gray-600">{count} tasks</p>
+                        </div>
+                      </div>
+                      <span className="text-sm font-medium text-gray-900">{percentage}%</span>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Create Task Modal */}
+      {showCreateTask && (
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-2xl shadow-xl border border-white/20 p-6 w-full max-w-md">
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-xl font-semibold text-gray-900">Create New Task</h3>
+              <button
+                onClick={() => setShowCreateTask(false)}
+                className="text-gray-400 hover:text-gray-600 transition-colors"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleCreateTask} className="space-y-4">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Task Name *
+                </label>
+                <input
+                  type="text"
+                  value={newTaskName}
+                  onChange={(e) => setNewTaskName(e.target.value)}
+                  placeholder="Enter task name..."
+                  className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  required
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Theme *
+                </label>
+                <select
+                  value={selectedThemeId}
+                  onChange={(e) => setSelectedThemeId(e.target.value)}
+                  className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  required
+                >
+                  <option value="">Select a theme...</option>
+                  {themes.map((theme) => (
+                    <option key={theme.id} value={theme.id}>
+                      {theme.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Priority
+                </label>
+                <select
+                  value={taskPriority}
+                  onChange={(e) => setTaskPriority(e.target.value as TaskPriority)}
+                  className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                >
+                  <option value="low">Low</option>
+                  <option value="medium">Medium</option>
+                  <option value="high">High</option>
+                  <option value="top">Top</option>
+                </select>
+              </div>
+
+              {themes.length === 0 && (
+                <div className="p-3 bg-yellow-50 border border-yellow-200 rounded-lg">
+                  <p className="text-sm text-yellow-800">
+                    You need to create at least one theme before adding tasks.
+                  </p>
+                </div>
+              )}
+
+              <div className="flex gap-3 pt-4">
+                <button
+                  type="button"
+                  onClick={() => setShowCreateTask(false)}
+                  className="flex-1 px-4 py-2 border border-gray-200 text-gray-600 rounded-lg hover:bg-gray-50 transition-colors"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={themes.length === 0}
+                  className="flex-1 px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                >
+                  Create Task
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Edit Task Modal */}
+      {editingTask && (
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-2xl shadow-xl border border-white/20 p-6 w-full max-w-md">
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-xl font-semibold text-gray-900">Edit Task</h3>
+              <button
+                onClick={() => setEditingTask(null)}
+                className="text-gray-400 hover:text-gray-600 transition-colors"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleUpdateTask} className="space-y-4">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Task Name *
+                </label>
+                <input
+                  type="text"
+                  value={editTaskName}
+                  onChange={(e) => setEditTaskName(e.target.value)}
+                  placeholder="Enter task name..."
+                  className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  required
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Theme *
+                </label>
+                <select
+                  value={editTaskThemeId}
+                  onChange={(e) => setEditTaskThemeId(e.target.value)}
+                  className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  required
+                >
+                  <option value="">Select a theme...</option>
+                  {themes.map((theme) => (
+                    <option key={theme.id} value={theme.id}>
+                      {theme.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Priority
+                </label>
+                <select
+                  value={editTaskPriority}
+                  onChange={(e) => setEditTaskPriority(e.target.value as TaskPriority)}
+                  className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                >
+                  <option value="low">Low</option>
+                  <option value="medium">Medium</option>
+                  <option value="high">High</option>
+                  <option value="top">Top</option>
+                </select>
+              </div>
+
+              <div className="flex gap-3 pt-4">
+                <button
+                  type="button"
+                  onClick={() => setEditingTask(null)}
+                  className="flex-1 px-4 py-2 border border-gray-200 text-gray-600 rounded-lg hover:bg-gray-50 transition-colors"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="flex-1 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+                >
+                  Update Task
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Edit Theme Modal */}
+      {editingTheme && (
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-2xl shadow-xl border border-white/20 p-6 w-full max-w-md">
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-xl font-semibold text-gray-900">Edit Theme</h3>
+              <button
+                onClick={() => setEditingTheme(null)}
+                className="text-gray-400 hover:text-gray-600 transition-colors"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleUpdateTheme} className="space-y-4">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Theme Name *
+                </label>
+                <input
+                  type="text"
+                  value={editThemeName}
+                  onChange={(e) => setEditThemeName(e.target.value)}
+                  placeholder="Enter theme name..."
+                  className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  required
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Color *
+                </label>
+                <div className="flex gap-2 items-center">
+                  <input
+                    type="color"
+                    value={editThemeColor}
+                    onChange={(e) => setEditThemeColor(e.target.value)}
+                    className="w-12 h-10 border border-gray-200 rounded-lg cursor-pointer"
+                  />
+                  <input
+                    type="text"
+                    value={editThemeColor}
+                    onChange={(e) => setEditThemeColor(e.target.value)}
+                    placeholder="#3B82F6"
+                    className="flex-1 px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    pattern="^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$"
+                  />
+                </div>
+              </div>
+
+              <div className="flex gap-3 pt-4">
+                <button
+                  type="button"
+                  onClick={() => setEditingTheme(null)}
+                  className="flex-1 px-4 py-2 border border-gray-200 text-gray-600 rounded-lg hover:bg-gray-50 transition-colors"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="flex-1 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+                >
+                  Update Theme
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
