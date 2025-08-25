@@ -46,6 +46,11 @@ export const TaskView: React.FC<TaskViewProps> = ({ viewType, onAddTaskForTheme 
       );
     }
 
+    // Filter out completed tasks in theme view when toggle is OFF
+    if (viewType === 'themes' && !showCompletedTasks) {
+      filteredTasks = filteredTasks.filter(task => task.status !== 'done');
+    }
+
     // Apply filters
     if (filters.status) {
       filteredTasks = filteredTasks.filter(task => filters.status!.includes(task.status));

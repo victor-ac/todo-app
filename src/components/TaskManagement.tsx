@@ -46,6 +46,9 @@ export function TaskManagement() {
   const [filterBy, setFilterBy] = useState<FilterOption>('all');
   const [selectedThemeFilter, setSelectedThemeFilter] = useState<string>('all');
 
+  // Add toggle for showing completed tasks in theme view
+  const [showCompletedTasks, setShowCompletedTasks] = useState(false);
+
   // Edit state
   const [editingTask, setEditingTask] = useState<Task | null>(null);
   const [editingTheme, setEditingTheme] = useState<Theme | null>(null);
@@ -459,12 +462,27 @@ export function TaskManagement() {
             </div>
           ) : (
             <div className="space-y-6">
+              <div className="flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  id="showCompletedTasks"
+                  checked={showCompletedTasks}
+                  onChange={() => setShowCompletedTasks(!showCompletedTasks)}
+                  className="h-4 w-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
+                />
+                <label htmlFor="showCompletedTasks" className="text-sm text-gray-700">
+                  Show Completed Tasks
+                </label>
+              </div>
               {themes.map((theme) => {
                 const themeTasks = getTasksByTheme(theme.id).filter(task => {
                   if (searchQuery && !task.name.toLowerCase().includes(searchQuery.toLowerCase())) {
                     return false;
                   }
                   if (filterBy !== 'all' && task.status !== filterBy) {
+                    return false;
+                  }
+                  if (!showCompletedTasks && task.status === 'done') {
                     return false;
                   }
                   return true;
