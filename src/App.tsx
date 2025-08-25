@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
-import { Plus, Save, Loader2, CheckCircle, AlertCircle, Palette, Settings, Clock, Grid3X3 } from 'lucide-react';
+import { Plus, AlertCircle, Palette, Settings, Clock, Grid3X3, Loader2, CheckCircle } from 'lucide-react';
 import { AuthScreen } from './components/AuthScreen';
 import { TaskView } from './components/TaskView';
 import { TaskManagement } from './components/TaskManagement';
+import { Header } from './components/Header';
 import { useAuthStore, startAutoLock, stopAutoLock } from './stores/authStore';
 import { useDataStore } from './stores/dataStore';
 import { useThemeStore, THEME_COLORS } from './stores/themeStore';
@@ -12,7 +13,7 @@ import type { CreateThemeData } from './types/data';
 
 function App() {
   const { isAuthenticated, updateActivity } = useAuthStore();
-  const { isLoaded, hasUnsavedChanges, loadData, saveData, startAutoSave, stopAutoSave } = useDataStore();
+  const { isLoaded, loadData, saveData, startAutoSave, stopAutoSave } = useDataStore();
   const { themes, createTheme } = useThemeStore();
   const { tasks } = useTaskStore();
   const { currentView, setView } = useViewStore();
@@ -115,28 +116,24 @@ function App() {
       name: 'Ongoing',
       icon: Clock,
       description: 'Tasks in progress',
-      count: tasks.filter(t => t.status === 'in progress').length,
     },
     {
       id: 'themes' as ViewType,
       name: 'Theme View',
       icon: Palette,
       description: 'Tasks organized by theme',
-      count: themes.length,
     },
     {
       id: 'consolidated' as ViewType,
       name: 'All Tasks',
       icon: Grid3X3,
       description: 'Consolidated view of all tasks',
-      count: tasks.length,
     },
     {
       id: 'management' as ViewType,
       name: 'Management',
       icon: Settings,
       description: 'Create & manage themes and tasks',
-      count: null,
     },
   ];
 
@@ -157,46 +154,10 @@ function App() {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-50 via-indigo-50 to-purple-50">
+      {/* Header Component */}
+      <Header isLoading={isLoading} onSave={handleSaveData} />
+
       <div className="max-w-7xl mx-auto py-6 px-4 sm:px-6 lg:px-8">
-        {/* Header */}
-        <div className="text-center mb-8">
-          <h1 className="text-4xl font-bold text-gray-900 mb-4">
-            Todo App - Phase 4 Complete! 🚀
-          </h1>
-          <p className="text-lg text-gray-600 mb-4">
-            Advanced Views with Filtering, Sorting & Search
-          </p>
-
-          {/* Save Status */}
-          <div className="flex items-center justify-center gap-4 text-sm">
-            <span className={`flex items-center gap-2 px-3 py-1 rounded-full ${
-              hasUnsavedChanges
-                ? 'bg-yellow-100 text-yellow-800 border border-yellow-200'
-                : 'bg-green-100 text-green-800 border border-green-200'
-            }`}>
-              {hasUnsavedChanges ? (
-                <>
-                  <div className="w-2 h-2 bg-yellow-500 rounded-full"></div>
-                  Unsaved changes
-                </>
-              ) : (
-                <>
-                  <CheckCircle className="w-4 h-4" />
-                  All saved
-                </>
-              )}
-            </span>
-            <button
-              onClick={handleSaveData}
-              disabled={isLoading || !hasUnsavedChanges}
-              className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-            >
-              {isLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-              Save Now
-            </button>
-          </div>
-        </div>
-
         {/* Navigation - Tab Style */}
         <div className="flex justify-center mb-8">
           <div className="bg-white/90 backdrop-blur-sm rounded-t-2xl shadow-lg border border-white/20 border-b-0">
@@ -226,13 +187,6 @@ function App() {
                       <item.icon className={`w-4 h-4 ${isActive ? 'text-blue-600' : 'text-gray-500 group-hover:text-gray-700'}`} />
                       <span className="text-sm font-semibold">{item.name}</span>
                     </div>
-
-                    {/* Count Row */}
-                    {item.count !== null && (
-                      <div className={`text-xs ${isActive ? 'text-blue-500' : 'text-gray-500'}`}>
-                        {item.count} {item.id === 'themes' ? 'themes' : 'tasks'}
-                      </div>
-                    )}
                   </button>
                 );
               })}
@@ -312,15 +266,6 @@ function App() {
             </div>
           </div>
         )}
-
-        <div className="mt-8 text-center">
-          <button
-            onClick={() => useAuthStore.getState().logout()}
-            className="px-6 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors font-medium"
-          >
-            Sign Out
-          </button>
-        </div>
       </div>
     </div>
   );

@@ -12,7 +12,6 @@ import {
   Grid3X3,
   Layers,
   Edit2,
-  Save,
   X
 } from 'lucide-react';
 import { useThemeStore } from '../stores/themeStore';

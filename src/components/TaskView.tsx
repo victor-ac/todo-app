@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { Search, Filter, SortAsc, SortDesc, Calendar, Flag, CheckCircle, Circle, Clock, XCircle, Pause, ArrowRight, Eye, AlertTriangle, CheckCircle2 } from 'lucide-react';
+import { Search, Filter, SortAsc, SortDesc, Calendar, CheckCircle, Circle, Clock, XCircle, Pause, ArrowRight, Eye, AlertTriangle, CheckCircle2 } from 'lucide-react';
 import { useTaskStore } from '../stores/taskStore';
 import { useThemeStore } from '../stores/themeStore';
 import type { Task, TaskStatus, TaskPriority } from '../types/data';
@@ -36,31 +36,6 @@ const STATUS_CONFIG = {
   'blocked': { icon: AlertTriangle, color: 'text-red-600', bg: 'bg-red-100' },
   'postponed': { icon: Calendar, color: 'text-gray-600', bg: 'bg-gray-100' },
   'next': { icon: Eye, color: 'text-purple-600', bg: 'bg-purple-100' },
-};
-
-const STATUS_ICONS = {
-  pending: Circle,
-  'in progress': Clock,
-  done: CheckCircle,
-  blocked: XCircle,
-  postponed: Pause,
-  next: ArrowRight,
-};
-
-const STATUS_COLORS = {
-  pending: 'text-gray-500',
-  'in progress': 'text-blue-500',
-  done: 'text-green-500',
-  blocked: 'text-red-500',
-  postponed: 'text-yellow-500',
-  next: 'text-purple-500',
-};
-
-const PRIORITY_COLORS = {
-  low: 'text-gray-400',
-  medium: 'text-blue-400',
-  high: 'text-orange-400',
-  top: 'text-red-500',
 };
 
 export const TaskView: React.FC<TaskViewProps> = ({ viewType }) => {
