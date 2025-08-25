@@ -58,6 +58,7 @@ export function TaskManagement() {
   const [editTaskPriority, setEditTaskPriority] = useState<TaskPriority>('medium');
   const [editThemeName, setEditThemeName] = useState('');
   const [editThemeColor, setEditThemeColor] = useState('');
+  const [deleteConfirmation, setDeleteConfirmation] = useState<{ taskId: string; taskName: string } | null>(null);
 
   // Filter and sort tasks
   const filteredAndSortedTasks = useMemo(() => {
@@ -248,6 +249,7 @@ export function TaskManagement() {
               value={task.status}
               onChange={(e) => updateTask(task.id, { status: e.target.value as TaskStatus })}
               className="text-xs border border-gray-200 rounded px-2 py-1 bg-white"
+              style={{ minWidth: '110px' }}
             >
               <option value="pending">Pending</option>
               <option value="in progress">In Progress</option>
@@ -264,7 +266,7 @@ export function TaskManagement() {
               Edit
             </button>
             <button
-              onClick={() => deleteTask(task.id)}
+              onClick={() => setDeleteConfirmation({ taskId: task.id, taskName: task.name })}
               className="text-red-600 hover:text-red-700 text-xs px-2 py-1 rounded hover:bg-red-50 transition-colors"
             >
               Delete
@@ -385,6 +387,7 @@ export function TaskManagement() {
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value as SortOption)}
               className="px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              style={{ minWidth: '165px' }}
             >
               <option value="created">Sort by Created</option>
               <option value="updated">Sort by Updated</option>
@@ -861,6 +864,40 @@ export function TaskManagement() {
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* Delete Confirmation Dialog */}
+      {deleteConfirmation && (
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-2xl shadow-xl border border-white/20 p-6 w-full max-w-md">
+            <div className="text-center">
+              <div className="mx-auto w-12 h-12 bg-red-100 rounded-full flex items-center justify-center mb-4">
+                <AlertTriangle className="w-6 h-6 text-red-600" />
+              </div>
+              <h3 className="text-lg font-semibold text-gray-900 mb-2">Delete Task</h3>
+              <p className="text-gray-600 mb-6">
+                Are you sure you want to delete "<span className="font-medium">{deleteConfirmation.taskName}</span>"? This action cannot be undone.
+              </p>
+              <div className="flex gap-3">
+                <button
+                  onClick={() => setDeleteConfirmation(null)}
+                  className="flex-1 px-4 py-2 border border-gray-200 text-gray-600 rounded-lg hover:bg-gray-50 transition-colors"
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={() => {
+                    deleteTask(deleteConfirmation.taskId);
+                    setDeleteConfirmation(null);
+                  }}
+                  className="flex-1 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors"
+                >
+                  Delete
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       )}
