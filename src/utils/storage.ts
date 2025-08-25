@@ -167,7 +167,9 @@ export class EncryptedStorage {
     this.authMethod = null;
     this.salt = null;
     this.stopAutoSave();
-    clearCurrentFile();
+    clearCurrentFile().catch(error => {
+      console.warn('Failed to clear file handle:', error);
+    });
   }
 }
 

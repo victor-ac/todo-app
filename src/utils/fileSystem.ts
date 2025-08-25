@@ -3,37 +3,9 @@ import type { EncryptedData } from '../types/auth';
 // Add File System Access API type declarations
 declare global {
   interface Window {
-    showSaveFilePicker: (options?: {
-      suggestedName?: string;
-      types?: Array<{
-        description: string;
-        accept: Record<string, string[]>;
-      }>;
-    }) => Promise<FileSystemFileHandle>;
-    showOpenFilePicker: (options?: {
-      types?: Array<{
-        description: string;
-        accept: Record<string, string[]>;
-      }>;
-      multiple?: boolean;
-    }) => Promise<FileSystemFileHandle[]>;
+    showSaveFilePicker?: (options?: any) => Promise<any>;
+    showOpenFilePicker?: (options?: any) => Promise<any[]>;
   }
-
-  interface FileSystemFileHandle {
-    createWritable: (options?: FileSystemCreateWritableOptions) => Promise<FileSystemWritableFileStream>;
-    getFile: () => Promise<File>;
-  }
-
-  interface FileSystemWritableFileStream extends WritableStream {
-    write: (data: FileSystemWriteChunkType) => Promise<void>;
-    close: () => Promise<void>;
-  }
-
-  interface FileSystemCreateWritableOptions {
-    keepExistingData?: boolean;
-  }
-
-  type FileSystemWriteChunkType = BufferSource | Blob | string;
 }
 
 // File System Access API utilities with fallback to download/upload
@@ -50,7 +22,87 @@ export function isFileSystemAccessSupported(): boolean {
 }
 
 // File handle store for File System Access API
-let currentFileHandle: FileSystemFileHandle | null = null;
+let currentFileHandle: any = null;
+
+// File handle persistence using IndexedDB
+const DB_NAME = 'TodoAppFileHandles';
+const DB_VERSION = 1;
+const STORE_NAME = 'fileHandles';
+
+// Open IndexedDB for file handle storage
+async function openDB(): Promise<IDBDatabase> {
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.open(DB_NAME, DB_VERSION);
+
+    request.onerror = () => reject(request.error);
+    request.onsuccess = () => resolve(request.result);
+
+    request.onupgradeneeded = (event) => {
+      const db = (event.target as IDBOpenDBRequest).result;
+      if (!db.objectStoreNames.contains(STORE_NAME)) {
+        db.createObjectStore(STORE_NAME);
+      }
+    };
+  });
+}
+
+// Save file handle to IndexedDB
+async function saveFileHandle(handle: any): Promise<void> {
+  try {
+    const db = await openDB();
+    const transaction = db.transaction([STORE_NAME], 'readwrite');
+    const store = transaction.objectStore(STORE_NAME);
+    await new Promise<void>((resolve, reject) => {
+      const request = store.put(handle, 'currentFile');
+      request.onsuccess = () => resolve();
+      request.onerror = () => reject(request.error);
+    });
+  } catch (error) {
+    console.warn('Failed to save file handle:', error);
+  }
+}
+
+// Load file handle from IndexedDB
+async function loadFileHandle(): Promise<any> {
+  try {
+    const db = await openDB();
+    const transaction = db.transaction([STORE_NAME], 'readonly');
+    const store = transaction.objectStore(STORE_NAME);
+
+    return new Promise((resolve) => {
+      const request = store.get('currentFile');
+      request.onsuccess = () => {
+        const handle = request.result;
+        // Verify the handle is still valid
+        if (handle && typeof handle.getFile === 'function') {
+          resolve(handle);
+        } else {
+          resolve(null);
+        }
+      };
+      request.onerror = () => resolve(null); // Don't reject, just return null
+    });
+  } catch (error) {
+    console.warn('Failed to load file handle:', error);
+    return null;
+  }
+}
+
+// Clear saved file handle
+async function clearSavedFileHandle(): Promise<void> {
+  try {
+    const db = await openDB();
+    const transaction = db.transaction([STORE_NAME], 'readwrite');
+    const store = transaction.objectStore(STORE_NAME);
+    await new Promise<void>((resolve, reject) => {
+      const request = store.delete('currentFile');
+      request.onsuccess = () => resolve();
+      request.onerror = () => reject(request.error);
+    });
+  } catch (error) {
+    console.warn('Failed to clear file handle:', error);
+  }
+}
 
 // Save encrypted data to file using File System Access API
 export async function saveToFileSystem(data: EncryptedData): Promise<void> {
@@ -61,6 +113,10 @@ export async function saveToFileSystem(data: EncryptedData): Promise<void> {
   try {
     // If we don't have a file handle, ask user to pick save location
     if (!currentFileHandle) {
+      if (!window.showSaveFilePicker) {
+        throw new FileSystemError('File System Access API not available');
+      }
+
       currentFileHandle = await window.showSaveFilePicker({
         suggestedName: 'my-tasks.todo',
         types: [
@@ -78,6 +134,9 @@ export async function saveToFileSystem(data: EncryptedData): Promise<void> {
     const writable = await currentFileHandle.createWritable();
     await writable.write(JSON.stringify(data, null, 2));
     await writable.close();
+
+    // Save file handle to IndexedDB
+    await saveFileHandle(currentFileHandle);
   } catch (error) {
     if (error instanceof DOMException && error.name === 'AbortError') {
       throw new FileSystemError('File save was cancelled by user');
@@ -93,19 +152,29 @@ export async function loadFromFileSystem(): Promise<EncryptedData> {
   }
 
   try {
-    const [fileHandle] = await window.showOpenFilePicker({
-      types: [
-        {
-          description: 'Todo files',
-          accept: {
-            'application/json': ['.todo'],
-          },
-        },
-      ],
-    });
+    currentFileHandle = await loadFileHandle();
 
-    currentFileHandle = fileHandle;
-    const file = await fileHandle.getFile();
+    if (!currentFileHandle) {
+      if (!window.showOpenFilePicker) {
+        throw new FileSystemError('File System Access API not available');
+      }
+
+      const [fileHandle] = await window.showOpenFilePicker({
+        types: [
+          {
+            description: 'Todo files',
+            accept: {
+              'application/json': ['.todo'],
+            },
+          },
+        ],
+      });
+
+      currentFileHandle = fileHandle;
+      await saveFileHandle(currentFileHandle);
+    }
+
+    const file = await currentFileHandle.getFile();
     const content = await file.text();
 
     return JSON.parse(content) as EncryptedData;
@@ -195,6 +264,27 @@ export function getCurrentFileInfo(): { hasFile: boolean; isFileSystemAPI: boole
 }
 
 // Clear current file handle (for new file scenarios)
-export function clearCurrentFile(): void {
+export async function clearCurrentFile(): Promise<void> {
   currentFileHandle = null;
+  await clearSavedFileHandle();
+}
+
+// Initialize file handle on app startup
+export async function initializeFileHandle(): Promise<void> {
+  if (isFileSystemAccessSupported()) {
+    try {
+      const savedHandle = await loadFileHandle();
+      if (savedHandle) {
+        // Verify the handle is still accessible
+        await savedHandle.getFile();
+        currentFileHandle = savedHandle;
+        console.log('Restored file handle from previous session');
+      }
+    } catch (error) {
+      console.warn('Saved file handle is no longer accessible:', error);
+      // Clear invalid handle
+      await clearSavedFileHandle();
+      currentFileHandle = null;
+    }
+  }
 }

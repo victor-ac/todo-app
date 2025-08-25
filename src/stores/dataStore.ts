@@ -4,6 +4,7 @@ import type { AppData } from '../types/data';
 import { useTaskStore } from './taskStore';
 import { useThemeStore } from './themeStore';
 import { useAuthStore } from './authStore';
+import { initializeFileHandle } from '../utils/fileSystem';
 
 interface DataStore {
   isLoaded: boolean;
@@ -33,6 +34,9 @@ export const useDataStore = create<DataStore>()(
 
     loadData: async () => {
       try {
+        // Try to restore file handle from previous session
+        await initializeFileHandle();
+
         const authStore = useAuthStore.getState();
         const loadedData = await authStore.loadAppData();
 
