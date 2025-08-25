@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import {
   Plus,
   Search,
@@ -58,6 +58,28 @@ export function TaskManagement() {
   const [editThemeName, setEditThemeName] = useState('');
   const [editThemeColor, setEditThemeColor] = useState('');
   const [deleteConfirmation, setDeleteConfirmation] = useState<{ taskId: string; taskName: string } | null>(null);
+
+  // Add keyboard event listeners for closing modals with Escape
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        if (showCreateTask) {
+          setShowCreateTask(false);
+        } else if (editingTask) {
+          setEditingTask(null);
+        } else if (editingTheme) {
+          setEditingTheme(null);
+        } else if (deleteConfirmation) {
+          setDeleteConfirmation(null);
+        }
+      }
+    };
+
+    if (showCreateTask || editingTask || editingTheme || deleteConfirmation) {
+      document.addEventListener('keydown', handleKeyDown);
+      return () => document.removeEventListener('keydown', handleKeyDown);
+    }
+  }, [showCreateTask, editingTask, editingTheme, deleteConfirmation]);
 
   // Filter and sort tasks
   const filteredAndSortedTasks = useMemo(() => {
@@ -615,8 +637,14 @@ export function TaskManagement() {
 
       {/* Create Task Modal */}
       {showCreateTask && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-2xl shadow-xl border border-white/20 p-6 w-full max-w-md">
+        <div
+          className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 p-4"
+          onClick={() => setShowCreateTask(false)}
+        >
+          <div
+            className="fixed top-24 left-1/2 transform -translate-x-1/2 bg-white rounded-2xl shadow-xl border border-white/20 p-6 w-full max-w-md max-h-[calc(100vh-8rem)] overflow-y-auto"
+            onClick={(e) => e.stopPropagation()}
+          >
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-xl font-semibold text-gray-900">Create New Task</h3>
               <button
@@ -652,11 +680,13 @@ export function TaskManagement() {
                   required
                 >
                   <option value="">Select a theme...</option>
-                  {themes.map((theme) => (
-                    <option key={theme.id} value={theme.id}>
-                      {theme.name}
-                    </option>
-                  ))}
+                  {themes
+                    .sort((a, b) => a.name.localeCompare(b.name))
+                    .map((theme) => (
+                      <option key={theme.id} value={theme.id}>
+                        {theme.name}
+                      </option>
+                    ))}
                 </select>
               </div>
               <div>
@@ -706,8 +736,14 @@ export function TaskManagement() {
 
       {/* Edit Task Modal */}
       {editingTask && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-2xl shadow-xl border border-white/20 p-6 w-full max-w-md">
+        <div
+          className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4"
+          onClick={() => setEditingTask(null)}
+        >
+          <div
+            className="bg-white rounded-2xl shadow-xl border border-white/20 p-6 w-full max-w-md"
+            onClick={(e) => e.stopPropagation()}
+          >
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-xl font-semibold text-gray-900">Edit Task</h3>
               <button
@@ -788,8 +824,14 @@ export function TaskManagement() {
 
       {/* Edit Theme Modal */}
       {editingTheme && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-2xl shadow-xl border border-white/20 p-6 w-full max-w-md">
+        <div
+          className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4"
+          onClick={() => setEditingTheme(null)}
+        >
+          <div
+            className="bg-white rounded-2xl shadow-xl border border-white/20 p-6 w-full max-w-md"
+            onClick={(e) => e.stopPropagation()}
+          >
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-xl font-semibold text-gray-900">Edit Theme</h3>
               <button
@@ -858,8 +900,14 @@ export function TaskManagement() {
 
       {/* Delete Confirmation Dialog */}
       {deleteConfirmation && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-2xl shadow-xl border border-white/20 p-6 w-full max-w-md">
+        <div
+          className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4"
+          onClick={() => setDeleteConfirmation(null)}
+        >
+          <div
+            className="bg-white rounded-2xl shadow-xl border border-white/20 p-6 w-full max-w-md"
+            onClick={(e) => e.stopPropagation()}
+          >
             <div className="text-center">
               <div className="mx-auto w-12 h-12 bg-red-100 rounded-full flex items-center justify-center mb-4">
                 <AlertTriangle className="w-6 h-6 text-red-600" />
