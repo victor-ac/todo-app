@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Fingerprint, Shield, AlertCircle, Loader2, Lock, Sparkles } from 'lucide-react';
+import { Fingerprint, Shield, AlertCircle, Loader2, Lock } from 'lucide-react';
 import { useAuthStore } from '../stores/authStore';
 
 export function AuthScreen() {
@@ -114,9 +114,6 @@ export function AuthScreen() {
                       : 'Set Up Passkey'
                   }
                 </span>
-                {!isLoading && (
-                  <Sparkles className="w-4 h-4 ml-2 opacity-70" />
-                )}
               </button>
             )}
 
