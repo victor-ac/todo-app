@@ -57,55 +57,100 @@ export const TaskView: React.FC<TaskViewProps> = ({ viewType, onAddTaskForTheme 
       filteredTasks = filteredTasks.filter(task => filters.themeId!.includes(task.themeId));
     }
 
-    // Apply view-specific filtering
+    // Apply view-specific filtering and sorting
     if (viewType === 'ongoing') {
-      filteredTasks = filteredTasks.filter(task => task.status === 'in progress');
-    }
+      // Filter to only in progress and next tasks
+      filteredTasks = filteredTasks.filter(task => ['in progress', 'next'].includes(task.status));
 
-    // For theme view, filter out completed tasks unless toggle is on
-    if (viewType === 'themes' && !showCompletedTasks) {
-      filteredTasks = filteredTasks.filter(task => task.status !== 'done');
-    }
+      // Sort with proper status grouping: ALL in progress first, then ALL next
+      const inProgressTasks = filteredTasks.filter(task => task.status === 'in progress');
+      const nextTasks = filteredTasks.filter(task => task.status === 'next');
 
-    // Sort tasks
-    const sortedTasks = [...filteredTasks].sort((a, b) => {
-      let aValue: any, bValue: any;
+      const sortTasksByField = (tasks: Task[]) => {
+        return [...tasks].sort((a, b) => {
+          let aValue: any, bValue: any;
 
-      switch (sortField) {
-        case 'name':
-          aValue = a.name.toLowerCase();
-          bValue = b.name.toLowerCase();
-          break;
-        case 'status':
-          aValue = STATUS_ORDER[a.status];
-          bValue = STATUS_ORDER[b.status];
-          break;
-        case 'priority':
-          aValue = PRIORITY_ORDER[a.priority];
-          bValue = PRIORITY_ORDER[b.priority];
-          break;
-        case 'createdAt':
-          aValue = a.createdAt;
-          bValue = b.createdAt;
-          break;
-        case 'updatedAt':
-          aValue = a.updatedAt;
-          bValue = b.updatedAt;
-          break;
-        case 'theme':
-          aValue = getTheme(a.themeId)?.name.toLowerCase() || '';
-          bValue = getTheme(b.themeId)?.name.toLowerCase() || '';
-          break;
-        default:
+          switch (sortField) {
+            case 'name':
+              aValue = a.name.toLowerCase();
+              bValue = b.name.toLowerCase();
+              break;
+            case 'status':
+              aValue = STATUS_ORDER[a.status];
+              bValue = STATUS_ORDER[b.status];
+              break;
+            case 'priority':
+              aValue = PRIORITY_ORDER[a.priority];
+              bValue = PRIORITY_ORDER[b.priority];
+              break;
+            case 'createdAt':
+              aValue = a.createdAt;
+              bValue = b.createdAt;
+              break;
+            case 'updatedAt':
+              aValue = a.updatedAt;
+              bValue = b.updatedAt;
+              break;
+            case 'theme':
+              aValue = getTheme(a.themeId)?.name.toLowerCase() || '';
+              bValue = getTheme(b.themeId)?.name.toLowerCase() || '';
+              break;
+            default:
+              return 0;
+          }
+
+          if (aValue < bValue) return sortDirection === 'asc' ? -1 : 1;
+          if (aValue > bValue) return sortDirection === 'asc' ? 1 : -1;
           return 0;
-      }
+        });
+      };
 
-      if (aValue < bValue) return sortDirection === 'asc' ? -1 : 1;
-      if (aValue > bValue) return sortDirection === 'asc' ? 1 : -1;
-      return 0;
-    });
+      // Return ALL in progress tasks first, then ALL next tasks, each group sorted by the selected field
+      filteredTasks = [
+        ...sortTasksByField(inProgressTasks),
+        ...sortTasksByField(nextTasks)
+      ];
+    } else {
+      // For other views, apply normal sorting
+      filteredTasks = [...filteredTasks].sort((a, b) => {
+        let aValue: any, bValue: any;
 
-    return sortedTasks;
+        switch (sortField) {
+          case 'name':
+            aValue = a.name.toLowerCase();
+            bValue = b.name.toLowerCase();
+            break;
+          case 'status':
+            aValue = STATUS_ORDER[a.status];
+            bValue = STATUS_ORDER[b.status];
+            break;
+          case 'priority':
+            aValue = PRIORITY_ORDER[a.priority];
+            bValue = PRIORITY_ORDER[b.priority];
+            break;
+          case 'createdAt':
+            aValue = a.createdAt;
+            bValue = b.createdAt;
+            break;
+          case 'updatedAt':
+            aValue = a.updatedAt;
+            bValue = b.updatedAt;
+            break;
+          case 'theme':
+            aValue = getTheme(a.themeId)?.name.toLowerCase() || '';
+            bValue = getTheme(b.themeId)?.name.toLowerCase() || '';
+            break;
+          default:
+            return 0;
+        }
+
+        if (aValue < bValue) return sortDirection === 'asc' ? -1 : 1;
+        if (aValue > bValue) return sortDirection === 'asc' ? 1 : -1;
+        return 0;
+      });
+    }
+
+    return filteredTasks;
   }, [tasks, searchQuery, filters, sortField, sortDirection, viewType, getTheme, showCompletedTasks]);
 
   // Group tasks by theme for theme view
@@ -310,8 +355,57 @@ export const TaskView: React.FC<TaskViewProps> = ({ viewType, onAddTaskForTheme 
                 </div>
               </div>
             ))
+          ) : viewType === 'ongoing' ? (
+            // Ongoing view with status grouping and separator
+            (() => {
+              const inProgressTasks = filteredAndSortedTasks.filter(task => task.status === 'in progress');
+              const nextTasks = filteredAndSortedTasks.filter(task => task.status === 'next');
+
+              return (
+                <>
+                  {/* In Progress Tasks */}
+                  {inProgressTasks.length > 0 && (
+                    <div className="grid gap-3">
+                      {inProgressTasks.map(task => (
+                        <TaskCard
+                          key={task.id}
+                          task={task}
+                          showTheme={true}
+                          viewType={viewType}
+                          onStatusChange={handleStatusChange}
+                          onDeleteClick={(taskId, taskName) => setDeleteConfirmation({ taskId, taskName })}
+                        />
+                      ))}
+                    </div>
+                  )}
+
+                  {/* Separator between In Progress and Next tasks */}
+                  {inProgressTasks.length > 0 && nextTasks.length > 0 && (
+                    <div className="flex items-center justify-center my-6">
+                      <div className="h-px bg-gray-200" style={{ width: '450px' }}></div>
+                    </div>
+                  )}
+
+                  {/* Next Tasks */}
+                  {nextTasks.length > 0 && (
+                    <div className="grid gap-3">
+                      {nextTasks.map(task => (
+                        <TaskCard
+                          key={task.id}
+                          task={task}
+                          showTheme={true}
+                          viewType={viewType}
+                          onStatusChange={handleStatusChange}
+                          onDeleteClick={(taskId, taskName) => setDeleteConfirmation({ taskId, taskName })}
+                        />
+                      ))}
+                    </div>
+                  )}
+                </>
+              );
+            })()
           ) : (
-            // List view
+            // List view for other cases
             <div className="grid gap-3">
               {filteredAndSortedTasks.map(task => (
                 <TaskCard

@@ -120,10 +120,37 @@ export function TaskManagement() {
     return filtered;
   }, [tasks, searchQuery, sortBy, filterBy, selectedThemeFilter]);
 
-  // Get ongoing tasks (not done, not postponed)
+  // Get ongoing tasks (in progress and next, with proper status grouping)
   const ongoingTasks = useMemo(() => {
-    return tasks.filter(task => !['done', 'postponed'].includes(task.status));
-  }, [tasks]);
+    const inProgressTasks = tasks.filter(task => task.status === 'in progress');
+    const nextTasks = tasks.filter(task => task.status === 'next');
+
+    // Sort each group by the selected sort option
+    const sortTasks = (tasksToSort: Task[]) => {
+      return [...tasksToSort].sort((a, b) => {
+        switch (sortBy) {
+          case 'name':
+            return a.name.localeCompare(b.name);
+          case 'priority':
+            return PRIORITY_ORDER[b.priority] - PRIORITY_ORDER[a.priority];
+          case 'status':
+            return a.status.localeCompare(b.status);
+          case 'created':
+            return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+          case 'updated':
+            return new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime();
+          default:
+            return 0;
+        }
+      });
+    };
+
+    // Return ALL in progress tasks first, then ALL next tasks
+    return [
+      ...sortTasks(inProgressTasks),
+      ...sortTasks(nextTasks)
+    ];
+  }, [tasks, sortBy]);
 
   // Analytics data
   const analytics = useMemo(() => {
@@ -487,9 +514,9 @@ export function TaskManagement() {
               <p className="text-gray-500">No ongoing tasks at the moment</p>
             </div>
           ) : (
-            <div className="grid gap-4">
-              {ongoingTasks
-                .filter(task => {
+            <div className="space-y-4">
+              {(() => {
+                const filteredOngoingTasks = ongoingTasks.filter(task => {
                   if (searchQuery && !task.name.toLowerCase().includes(searchQuery.toLowerCase())) {
                     return false;
                   }
@@ -497,8 +524,36 @@ export function TaskManagement() {
                     return false;
                   }
                   return true;
-                })
-                .map(renderTaskCard)}
+                });
+
+                const inProgressTasks = filteredOngoingTasks.filter(task => task.status === 'in progress');
+                const nextTasks = filteredOngoingTasks.filter(task => task.status === 'next');
+
+                return (
+                  <>
+                    {/* In Progress Tasks */}
+                    {inProgressTasks.length > 0 && (
+                      <div className="grid gap-4">
+                        {inProgressTasks.map(renderTaskCard)}
+                      </div>
+                    )}
+
+                    {/* Separator between In Progress and Next tasks */}
+                    {inProgressTasks.length > 0 && nextTasks.length > 0 && (
+                      <div className="flex items-center justify-center my-6">
+                        <div className="h-px bg-gray-200" style={{ width: '450px' }}></div>
+                      </div>
+                    )}
+
+                    {/* Next Tasks */}
+                    {nextTasks.length > 0 && (
+                      <div className="grid gap-4">
+                        {nextTasks.map(renderTaskCard)}
+                      </div>
+                    )}
+                  </>
+                );
+              })()}
             </div>
           )}
         </div>
