@@ -401,9 +401,6 @@ export function TaskManagement() {
       {/* Content based on current view */}
       {currentView === 'all' && (
         <div className="space-y-4">
-          <h2 className="text-xl font-semibold text-gray-900">
-            All Tasks ({filteredAndSortedTasks.length})
-          </h2>
           {filteredAndSortedTasks.length === 0 ? (
             <div className="text-center py-12 bg-white/80 backdrop-blur-sm rounded-xl border border-white/20">
               <List className="w-12 h-12 text-gray-400 mx-auto mb-4" />
@@ -430,7 +427,6 @@ export function TaskManagement() {
 
       {currentView === 'by-theme' && (
         <div className="space-y-6">
-          <h2 className="text-xl font-semibold text-gray-900">Tasks by Theme</h2>
           {themes.length === 0 ? (
             <div className="text-center py-12 bg-white/80 backdrop-blur-sm rounded-xl border border-white/20">
               <Layers className="w-12 h-12 text-gray-400 mx-auto mb-4" />
@@ -487,11 +483,6 @@ export function TaskManagement() {
 
       {currentView === 'ongoing' && (
         <div className="space-y-4">
-          <h2 className="text-xl font-semibold text-gray-900">
-            Ongoing Tasks ({ongoingTasks.length})
-          </h2>
-          <p className="text-gray-600">Tasks that are not completed or postponed</p>
-
           {ongoingTasks.length === 0 ? (
             <div className="text-center py-12 bg-white/80 backdrop-blur-sm rounded-xl border border-white/20">
               <CheckCircle2 className="w-12 h-12 text-green-400 mx-auto mb-4" />
@@ -518,8 +509,6 @@ export function TaskManagement() {
 
       {currentView === 'analytics' && (
         <div className="space-y-6">
-          <h2 className="text-xl font-semibold text-gray-900">Task Analytics</h2>
-
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
             {/* Overview Stats */}
             <div className="bg-white/80 backdrop-blur-sm rounded-xl border border-white/20 p-6">

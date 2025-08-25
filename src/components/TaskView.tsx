@@ -169,25 +169,8 @@ export const TaskView: React.FC<TaskViewProps> = ({ viewType }) => {
     setSearchQuery('');
   };
 
-  const getViewTitle = () => {
-    switch (viewType) {
-      case 'themes': return 'Tasks by Theme';
-      case 'consolidated': return 'All Tasks';
-      case 'ongoing': return 'Ongoing Tasks';
-      default: return 'Tasks';
-    }
-  };
-
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold text-gray-900">{getViewTitle()}</h1>
-        <div className="text-sm text-gray-500">
-          {filteredAndSortedTasks.length} task{filteredAndSortedTasks.length !== 1 ? 's' : ''}
-        </div>
-      </div>
-
       {/* Search and Controls */}
       <div className="bg-white/80 backdrop-blur-sm border border-gray-200 rounded-xl p-4 shadow-sm">
         {viewType === 'ongoing' ? (
@@ -415,6 +398,15 @@ export const TaskView: React.FC<TaskViewProps> = ({ viewType }) => {
               ))}
             </div>
           )}
+        </div>
+      )}
+
+      {/* Footer */}
+      {viewType === 'consolidated' && (
+        <div className="flex items-center justify-between">
+          <div className="text-sm text-gray-500">
+            {filteredAndSortedTasks.length} task{filteredAndSortedTasks.length !== 1 ? 's' : ''}
+          </div>
         </div>
       )}
 

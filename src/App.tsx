@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Plus, AlertCircle, Palette, Settings, Clock, Grid3X3, Loader2, CheckCircle } from 'lucide-react';
+import { Plus, AlertCircle, LayoutList, Settings, RotateCw, Rows4, Loader2, CheckCircle } from 'lucide-react';
 import { AuthScreen } from './components/AuthScreen';
 import { TaskView } from './components/TaskView';
 import { TaskManagement } from './components/TaskManagement';
@@ -113,19 +113,19 @@ function App() {
     {
       id: 'ongoing' as ViewType,
       name: 'Ongoing',
-      icon: Clock,
+      icon: RotateCw,
       description: 'Tasks in progress',
     },
     {
       id: 'themes' as ViewType,
       name: 'Theme View',
-      icon: Palette,
+      icon: LayoutList,
       description: 'Tasks organized by theme',
     },
     {
       id: 'consolidated' as ViewType,
       name: 'All Tasks',
-      icon: Grid3X3,
+      icon: Rows4,
       description: 'Consolidated view of all tasks',
     },
     {
