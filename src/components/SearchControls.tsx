@@ -1,6 +1,32 @@
 import React from 'react';
-import { Search, Filter, SortAsc, SortDesc } from 'lucide-react';
+import { Search, Filter, SortAsc, SortDesc, Calendar, Clock, Eye, AlertTriangle, CheckCircle2 } from 'lucide-react';
 import type { TaskStatus, TaskPriority, Theme } from '../types/data';
+
+// Status badge configuration (same as TaskCard)
+const STATUS_CONFIG = {
+  'pending': { icon: Clock, color: 'text-yellow-600', bg: 'bg-yellow-100' },
+  'in progress': { icon: AlertTriangle, color: 'text-blue-600', bg: 'bg-blue-100' },
+  'done': { icon: CheckCircle2, color: 'text-green-600', bg: 'bg-green-100' },
+  'blocked': { icon: AlertTriangle, color: 'text-red-600', bg: 'bg-red-100' },
+  'postponed': { icon: Calendar, color: 'text-gray-600', bg: 'bg-gray-100' },
+  'next': { icon: Eye, color: 'text-purple-600', bg: 'bg-purple-100' },
+};
+
+// Priority badge styles (same as TaskCard)
+const getPriorityBadgeStyle = (priority: TaskPriority) => {
+  switch (priority) {
+    case 'top':
+      return 'bg-red-100 text-red-800 border-red-200';
+    case 'high':
+      return 'bg-orange-100 text-orange-800 border-orange-200';
+    case 'medium':
+      return 'bg-blue-100 text-blue-800 border-blue-200';
+    case 'low':
+      return 'bg-gray-100 text-gray-600 border-gray-200';
+    default:
+      return 'bg-gray-100 text-gray-600 border-gray-200';
+  }
+};
 
 export type SortField = 'name' | 'status' | 'priority' | 'createdAt' | 'updatedAt' | 'theme';
 export type SortDirection = 'asc' | 'desc';
@@ -44,6 +70,9 @@ export const SearchControls: React.FC<SearchControlsProps> = ({
   isSimplified = false,
   availableSortFields = ['priority', 'status', 'name', 'theme', 'updatedAt', 'createdAt']
 }) => {
+  // Check if any filters are applied
+  const hasActiveFilters = !!(filters.status?.length || filters.priority?.length || filters.themeId?.length);
+
   return (
     <div className="space-y-4">
       {isSimplified ? (
@@ -74,11 +103,16 @@ export const SearchControls: React.FC<SearchControlsProps> = ({
 
           <button
             onClick={onToggleFilters}
-            className={`p-2 border rounded-lg transition-colors ${
-              showFilters ? 'bg-blue-50 border-blue-200 text-blue-600' : 'border-gray-200 hover:bg-gray-50'
+            className={`relative p-2 border rounded-lg transition-colors ${
+              showFilters ? 'bg-blue-50 border-blue-200 text-blue-600' :
+              hasActiveFilters ? 'bg-orange-50 border-orange-200 text-orange-600' :
+              'border-gray-200 hover:bg-gray-50'
             }`}
           >
             <Filter className="w-4 h-4" />
+            {hasActiveFilters && (
+              <div className="absolute -top-1 -right-1 w-3 h-3 bg-orange-500 rounded-full"></div>
+            )}
           </button>
         </div>
       ) : (
@@ -123,11 +157,16 @@ export const SearchControls: React.FC<SearchControlsProps> = ({
 
             <button
               onClick={onToggleFilters}
-              className={`p-2 border rounded-lg transition-colors ${
-                showFilters ? 'bg-blue-50 border-blue-200 text-blue-600' : 'border-gray-200 hover:bg-gray-50'
+              className={`relative p-2 border rounded-lg transition-colors ${
+                showFilters ? 'bg-blue-50 border-blue-200 text-blue-600' :
+                hasActiveFilters ? 'bg-orange-50 border-orange-200 text-orange-600' :
+                'border-gray-200 hover:bg-gray-50'
               }`}
             >
               <Filter className="w-4 h-4" />
+              {hasActiveFilters && (
+                <div className="absolute -top-1 -right-1 w-3 h-3 bg-orange-500 rounded-full"></div>
+              )}
             </button>
           </div>
         </div>
@@ -141,17 +180,23 @@ export const SearchControls: React.FC<SearchControlsProps> = ({
             <div>
               <h4 className="text-sm font-medium text-gray-700 mb-2">Status</h4>
               <div className="space-y-1">
-                {(['pending', 'in progress', 'next', 'blocked', 'postponed', 'done'] as TaskStatus[]).map(status => (
-                  <label key={status} className="flex items-center gap-2">
-                    <input
-                      type="checkbox"
-                      checked={filters.status?.includes(status) || false}
-                      onChange={() => onFilterToggle('status', status)}
-                      className="rounded border-gray-300"
-                    />
-                    <span className="text-sm capitalize">{status}</span>
-                  </label>
-                ))}
+                {(['pending', 'in progress', 'next', 'blocked', 'postponed', 'done'] as TaskStatus[]).map(status => {
+                  const StatusIcon = STATUS_CONFIG[status].icon;
+                  return (
+                    <label key={status} className="flex items-center gap-2">
+                      <input
+                        type="checkbox"
+                        checked={filters.status?.includes(status) || false}
+                        onChange={() => onFilterToggle('status', status)}
+                        className="rounded border-gray-300"
+                      />
+                      <span className={`text-sm capitalize ${STATUS_CONFIG[status].color} ${STATUS_CONFIG[status].bg} px-2 py-1 rounded-full flex items-center gap-1`}>
+                        <StatusIcon className="w-3 h-3" />
+                        {status}
+                      </span>
+                    </label>
+                  );
+                })}
               </div>
             </div>
 
@@ -167,7 +212,9 @@ export const SearchControls: React.FC<SearchControlsProps> = ({
                       onChange={() => onFilterToggle('priority', priority)}
                       className="rounded border-gray-300"
                     />
-                    <span className="text-sm capitalize">{priority}</span>
+                    <span className={`inline-flex items-center justify-center px-2 py-0.5 rounded text-xs font-medium border ${getPriorityBadgeStyle(priority)} min-w-[3.5rem]`}>
+                      {priority.toUpperCase()}
+                    </span>
                   </label>
                 ))}
               </div>
