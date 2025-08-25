@@ -16,8 +16,8 @@ interface NavigationTabsProps {
 
 export function NavigationTabs({ items, currentView, onViewChange }: NavigationTabsProps) {
   return (
-    <div className="flex justify-center mb-8">
-      <div className="bg-white/90 backdrop-blur-sm rounded-t-2xl shadow-lg border border-white/20 border-b-0">
+    <div className="mb-0">
+      <div className="bg-white/90 backdrop-blur-sm rounded-t-2xl shadow-lg border border-white/20 border-b-0 inline-block">
         <div className="flex">
           {items.map((item, index) => {
             const isActive = currentView === item.id;
