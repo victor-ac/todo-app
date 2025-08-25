@@ -45,7 +45,7 @@ export const SearchControls: React.FC<SearchControlsProps> = ({
   availableSortFields = ['priority', 'status', 'name', 'theme', 'updatedAt', 'createdAt']
 }) => {
   return (
-    <div className="bg-white/80 backdrop-blur-sm border border-gray-200 rounded-xl p-4 shadow-sm">
+    <div className="space-y-4">
       {isSimplified ? (
         // Simplified controls for ongoing tab
         <div className="flex items-center justify-center gap-4">
@@ -135,7 +135,7 @@ export const SearchControls: React.FC<SearchControlsProps> = ({
 
       {/* Filters */}
       {showFilters && (
-        <div className="mt-4 pt-4 border-t border-gray-200">
+        <div className="pt-4 border-t border-gray-200">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             {/* Status Filter */}
             <div>

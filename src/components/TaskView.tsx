@@ -121,13 +121,57 @@ export const TaskView: React.FC<TaskViewProps> = ({ viewType }) => {
       groups.get(task.themeId)!.tasks.push(task);
     });
 
-    return Array.from(groups.values()).sort((a, b) => {
+    // Sort tasks within each theme group - done tasks at the end when toggle is ON
+    const sortedGroups = Array.from(groups.values()).map(group => ({
+      ...group,
+      tasks: group.tasks.sort((a, b) => {
+        // If show completed toggle is ON, put done tasks at the end
+        if (showCompletedTasks) {
+          if (a.status === 'done' && b.status !== 'done') return 1;
+          if (a.status !== 'done' && b.status === 'done') return -1;
+        }
+
+        // Then apply normal sorting
+        let aValue: any, bValue: any;
+
+        switch (sortField) {
+          case 'name':
+            aValue = a.name.toLowerCase();
+            bValue = b.name.toLowerCase();
+            break;
+          case 'status':
+            aValue = STATUS_ORDER[a.status];
+            bValue = STATUS_ORDER[b.status];
+            break;
+          case 'priority':
+            aValue = PRIORITY_ORDER[a.priority];
+            bValue = PRIORITY_ORDER[b.priority];
+            break;
+          case 'createdAt':
+            aValue = a.createdAt;
+            bValue = b.createdAt;
+            break;
+          case 'updatedAt':
+            aValue = a.updatedAt;
+            bValue = b.updatedAt;
+            break;
+          default:
+            return 0;
+        }
+
+        if (aValue < bValue) return sortDirection === 'asc' ? -1 : 1;
+        if (aValue > bValue) return sortDirection === 'asc' ? 1 : -1;
+        return 0;
+      })
+    }));
+
+    return sortedGroups.sort((a, b) => {
       if (!a.theme && !b.theme) return 0;
       if (!a.theme) return 1;
       if (!b.theme) return -1;
       return a.theme.name.localeCompare(b.theme.name);
     });
-  }, [filteredAndSortedTasks, viewType, getTheme]);
+  }, [filteredAndSortedTasks, viewType, getTheme, showCompletedTasks, sortField, sortDirection]);
 
   const handleSort = (field: SortField) => {
     if (sortField === field) {
@@ -164,28 +208,30 @@ export const TaskView: React.FC<TaskViewProps> = ({ viewType }) => {
   return (
     <div className="space-y-6">
       {/* Search and Controls */}
-      <SearchControls
-        searchQuery={searchQuery}
-        onSearchChange={setSearchQuery}
-        sortField={sortField}
-        sortDirection={sortDirection}
-        onSortFieldChange={setSortField}
-        onSortToggle={() => handleSort(sortField)}
-        filters={filters}
-        onFilterToggle={toggleFilter}
-        onClearFilters={clearFilters}
-        showFilters={showFilters}
-        onToggleFilters={() => setShowFilters(!showFilters)}
-        themes={themes}
-        isSimplified={viewType === 'ongoing'}
-        availableSortFields={viewType === 'ongoing' ? ['priority', 'status'] : ['priority', 'status', 'name', 'theme', 'updatedAt', 'createdAt']}
-      />
+      <div className="flex items-center gap-4">
+        <div className="flex-1">
+          <SearchControls
+            searchQuery={searchQuery}
+            onSearchChange={setSearchQuery}
+            sortField={sortField}
+            sortDirection={sortDirection}
+            onSortFieldChange={setSortField}
+            onSortToggle={() => handleSort(sortField)}
+            filters={filters}
+            onFilterToggle={toggleFilter}
+            onClearFilters={clearFilters}
+            showFilters={showFilters}
+            onToggleFilters={() => setShowFilters(!showFilters)}
+            themes={themes}
+            isSimplified={viewType === 'ongoing'}
+            availableSortFields={viewType === 'ongoing' ? ['priority', 'status'] : ['priority', 'status', 'name', 'theme', 'updatedAt', 'createdAt']}
+          />
+        </div>
 
-      {/* Show Completed Tasks Toggle - Only for theme view */}
-      {viewType === 'themes' && (
-        <div className="bg-white/80 backdrop-blur-sm border border-gray-200 rounded-xl p-4 shadow-sm">
-          <div className="flex items-center justify-between">
-            <span className="text-sm font-medium text-gray-700">Show completed tasks</span>
+        {/* Show Completed Toggle - Only for theme view, in same line */}
+        {viewType === 'themes' && (
+          <div className="flex items-center gap-2 flex-shrink-0">
+            <span className="text-sm font-medium text-gray-700">Show completed</span>
             <label className="relative inline-flex items-center cursor-pointer">
               <input
                 type="checkbox"
@@ -202,8 +248,8 @@ export const TaskView: React.FC<TaskViewProps> = ({ viewType }) => {
               </div>
             </label>
           </div>
-        </div>
-      )}
+        )}
+      </div>
 
       {/* Content */}
       {filteredAndSortedTasks.length === 0 ? (
