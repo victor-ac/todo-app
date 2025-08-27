@@ -13,7 +13,7 @@ import { encryptedStorage } from '../utils/storage';
 interface AuthStore extends AuthState {
   // Actions
   login: (method: 'passkey' | 'password', credentialId?: string) => Promise<CryptoKey>;
-  logout: () => void;
+  logout: () => Promise<void>;
   setupPasskey: () => Promise<string>;
   checkSupport: () => Promise<{ webauthn: boolean; platform: boolean }>;
   updateActivity: () => void;
@@ -72,7 +72,7 @@ export const useAuthStore = create<AuthStore>()(
         }
       },
 
-      logout: () => {
+      logout: async () => {
         set({
           isAuthenticated: false,
           // Don't clear authMethod and credentialId - keep them to remember setup state
@@ -80,8 +80,8 @@ export const useAuthStore = create<AuthStore>()(
         });
         get().setEncryptionKey(null);
 
-        // Clear encrypted storage
-        encryptedStorage.clear();
+        // Clear encrypted storage and wait for file handle to be released
+        await encryptedStorage.clear();
       },
 
       setupPasskey: async () => {
@@ -170,13 +170,22 @@ export const useAuthStore = create<AuthStore>()(
 let lockTimer: number;
 
 export const startAutoLock = () => {
-  const checkLock = () => {
+  const checkLock = async () => {
     const state = useAuthStore.getState();
     const timeSinceActivity = Date.now() - state.lastActivity;
 
     if (state.isAuthenticated && timeSinceActivity > AUTO_LOCK_TIMEOUT) {
-      state.logout();
-      console.log('Auto-locked due to inactivity');
+      try {
+        await state.logout();
+        console.log('Auto-locked due to inactivity');
+      } catch (error) {
+        console.error('Error during auto-lock:', error);
+        // Force logout even if file handle cleanup fails
+        useAuthStore.setState({
+          isAuthenticated: false,
+          lastActivity: Date.now(),
+        });
+      }
     }
   };
 

@@ -162,14 +162,13 @@ export class EncryptedStorage {
   }
 
   // Clear storage state
-  clear(): void {
+  async clear(): Promise<void> {
     this.encryptionKey = null;
     this.authMethod = null;
     this.salt = null;
     this.stopAutoSave();
-    clearCurrentFile().catch(error => {
-      console.warn('Failed to clear file handle:', error);
-    });
+    // Wait for file handle to be properly released
+    await clearCurrentFile();
   }
 }
 

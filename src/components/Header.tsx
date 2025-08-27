@@ -59,7 +59,13 @@ export function Header({ isLoading, onSave }: HeaderProps) {
 
             {/* Sign Out Button */}
             <button
-              onClick={() => useAuthStore.getState().logout()}
+              onClick={async () => {
+                try {
+                  await useAuthStore.getState().logout();
+                } catch (error) {
+                  console.error('Error during logout:', error);
+                }
+              }}
               className="p-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition-colors"
               title="Sign Out"
             >
