@@ -53,6 +53,7 @@ export function TaskManagement() {
   const [editingTask, setEditingTask] = useState<Task | null>(null);
   const [editingTheme, setEditingTheme] = useState<Theme | null>(null);
   const [editTaskName, setEditTaskName] = useState('');
+  const [editTaskNotes, setEditTaskNotes] = useState('');
   const [editTaskThemeId, setEditTaskThemeId] = useState('');
   const [editTaskPriority, setEditTaskPriority] = useState<TaskPriority>('medium');
   const [editThemeName, setEditThemeName] = useState('');
@@ -83,9 +84,12 @@ export function TaskManagement() {
 
   // Filter and sort tasks
   const filteredAndSortedTasks = useMemo(() => {
-    let filtered = tasks.filter(task => {
-      // Text search
-      if (searchQuery && !task.name.toLowerCase().includes(searchQuery.toLowerCase())) {
+    const filtered = tasks.filter(task => {
+      // Text search - now includes notes
+      if (searchQuery && !(
+        task.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        task.notes.toLowerCase().includes(searchQuery.toLowerCase())
+      )) {
         return false;
       }
 
@@ -183,6 +187,7 @@ export function TaskManagement() {
   const handleEditTask = (task: Task) => {
     setEditingTask(task);
     setEditTaskName(task.name);
+    setEditTaskNotes(task.notes);
     setEditTaskThemeId(task.themeId);
     setEditTaskPriority(task.priority);
   };
@@ -194,11 +199,13 @@ export function TaskManagement() {
     try {
       updateTask(editingTask.id, {
         name: editTaskName.trim(),
+        notes: editTaskNotes.trim(),
         themeId: editTaskThemeId,
         priority: editTaskPriority,
       });
       setEditingTask(null);
       setEditTaskName('');
+      setEditTaskNotes('');
       setEditTaskThemeId('');
       setEditTaskPriority('medium');
     } catch (error) {
@@ -724,6 +731,17 @@ export function TaskManagement() {
                   placeholder="Enter task name..."
                   className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                   required
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Notes
+                </label>
+                <textarea
+                  value={editTaskNotes}
+                  onChange={(e) => setEditTaskNotes(e.target.value)}
+                  placeholder="Enter task notes..."
+                  className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                 />
               </div>
               <div>

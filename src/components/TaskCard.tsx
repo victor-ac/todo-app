@@ -1,6 +1,7 @@
-import { Calendar, Clock, Eye, AlertTriangle, CheckCircle2 } from 'lucide-react';
+import { Calendar, Clock, Eye, AlertTriangle, CheckCircle2, FileText } from 'lucide-react';
 import { useThemeStore } from '../stores/themeStore';
 import type { Task, TaskStatus, TaskPriority } from '../types/data';
+import { formatTextWithLinks } from '../utils/textUtils';
 
 // Status badge configuration
 const STATUS_CONFIG = {
@@ -49,7 +50,7 @@ export function TaskCard({
 
   return (
     <div className="bg-white/80 backdrop-blur-sm border border-gray-200 rounded-lg p-3 shadow-sm hover:shadow-md transition-shadow">
-      <div className="flex items-center justify-between">
+      <div className="flex items-start justify-between">
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 mb-1">
             {/* Priority badge with fixed width for alignment */}
@@ -66,20 +67,26 @@ export function TaskCard({
             <h3 className="font-medium text-gray-900 truncate text-sm">{task.name}</h3>
           </div>
 
-          <div className="flex items-center gap-3 text-xs text-gray-500">
-            {showTheme && theme && (
-              <div className="flex items-center gap-1.5">
-                <div
-                  className="w-2.5 h-2.5 rounded-full border border-gray-300"
-                  style={{ backgroundColor: theme.color }}
-                />
-                <span>{theme.name}</span>
+          {/* Theme info */}
+          {showTheme && theme && (
+            <div className="flex items-center gap-1.5 text-xs text-gray-500 mb-2">
+              <div
+                className="w-2.5 h-2.5 rounded-full border border-gray-300"
+                style={{ backgroundColor: theme.color }}
+              />
+              <span>{theme.name}</span>
+            </div>
+          )}
+
+          {/* Notes with link formatting */}
+          {task.notes && (
+            <div className="mt-2 p-2 bg-gray-50 rounded text-xs text-gray-700 border-l-2 border-blue-200">
+              <div className="flex items-start gap-1">
+                <FileText className="w-3 h-3 text-gray-400 flex-shrink-0 mt-0.5" />
+                <div className="break-words whitespace-pre-wrap">{formatTextWithLinks(task.notes)}</div>
               </div>
-            )}
-            {task.notes && (
-              <span className="truncate max-w-xs">{task.notes}</span>
-            )}
-          </div>
+            </div>
+          )}
         </div>
 
         <div className="flex items-center gap-2 ml-3 flex-shrink-0">

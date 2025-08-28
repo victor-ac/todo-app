@@ -22,6 +22,7 @@ export const NewTaskDialog: React.FC<NewTaskDialogProps> = ({
 
   // Task form state
   const [newTaskName, setNewTaskName] = useState('');
+  const [newTaskNotes, setNewTaskNotes] = useState('');
   const [selectedThemeId, setSelectedThemeId] = useState('');
   const [taskPriority, setTaskPriority] = useState<TaskPriority>('medium');
 
@@ -32,6 +33,7 @@ export const NewTaskDialog: React.FC<NewTaskDialogProps> = ({
     } else if (isOpen && !preselectedThemeId) {
       // Reset form when opening without preselection
       setNewTaskName('');
+      setNewTaskNotes('');
       setSelectedThemeId('');
       setTaskPriority('medium');
     }
@@ -58,6 +60,7 @@ export const NewTaskDialog: React.FC<NewTaskDialogProps> = ({
     try {
       const taskData: CreateTaskData = {
         name: newTaskName.trim(),
+        notes: newTaskNotes.trim(),
         themeId: selectedThemeId,
         priority: taskPriority,
         status: 'pending',
@@ -65,6 +68,7 @@ export const NewTaskDialog: React.FC<NewTaskDialogProps> = ({
 
       createTask(taskData);
       setNewTaskName('');
+      setNewTaskNotes('');
       setSelectedThemeId('');
       setTaskPriority('medium');
       onClose();
@@ -107,6 +111,17 @@ export const NewTaskDialog: React.FC<NewTaskDialogProps> = ({
               placeholder="Enter task name..."
               className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
               required
+            />
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-2">
+              Notes
+            </label>
+            <textarea
+              value={newTaskNotes}
+              onChange={(e) => setNewTaskNotes(e.target.value)}
+              placeholder="Enter task notes..."
+              className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
             />
           </div>
           <div>
