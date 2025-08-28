@@ -69,7 +69,7 @@ export function TaskCard({
 
           {/* Theme info */}
           {showTheme && theme && (
-            <div className="flex items-center gap-1.5 text-xs text-gray-500 mb-2">
+            <div className="flex items-center gap-1.5 text-xs text-gray-500">
               <div
                 className="w-2.5 h-2.5 rounded-full border border-gray-300"
                 style={{ backgroundColor: theme.color }}
@@ -77,22 +77,20 @@ export function TaskCard({
               <span>{theme.name}</span>
             </div>
           )}
-
-          {/* References with link formatting */}
-          {task.references && (
-            <div className="mt-2 p-2 bg-gray-50 rounded text-xs text-gray-700 border-l-2 border-blue-200">
-              <div className="flex items-start gap-1">
-                {(() => {
-                  const IconComponent = getPrimaryNotesIcon(task.references);
-                  return <IconComponent className="w-3 h-3 text-gray-400 flex-shrink-0 mt-0.5" />;
-                })()}
-                <div className="break-words whitespace-pre-wrap">{formatTextWithLinks(task.references)}</div>
-              </div>
-            </div>
-          )}
         </div>
 
         <div className="flex items-center gap-2 ml-3 flex-shrink-0">
+          {/* References with link formatting - positioned before status dropdown */}
+          {task.references && (
+            <div className="flex items-center gap-1 px-2 py-1 bg-gray-50 rounded text-xs text-gray-700 border border-gray-200 max-w-xs">
+              {(() => {
+                const IconComponent = getPrimaryNotesIcon(task.references);
+                return <IconComponent className="w-3 h-3 text-gray-400 flex-shrink-0" />;
+              })()}
+              <div className="truncate">{formatTextWithLinks(task.references)}</div>
+            </div>
+          )}
+
           {/* Status dropdown */}
           <div className="relative z-10">
             <select

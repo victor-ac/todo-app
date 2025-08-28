@@ -1,5 +1,5 @@
 import React from 'react';
-import { ExternalLink, FileText, Github, Globe, Video, Image, File, Code, BookOpen, FileSpreadsheet, Presentation } from 'lucide-react';
+import { ExternalLink, FileText, Github, Globe, Video, Image, File, Code, BookOpen, FileSpreadsheet, Presentation, Slack } from 'lucide-react';
 
 // Function to get appropriate icon based on URL
 export const getLinkIcon = (url: string) => {
@@ -19,6 +19,11 @@ export const getLinkIcon = (url: string) => {
   // GitHub links
   if (urlLower.includes('github.com')) {
     return Github;
+  }
+
+  // Slack links
+  if (urlLower.includes('slack.com') || urlLower.includes('.slack.com')) {
+    return Slack;
   }
 
   // Documentation sites
@@ -82,6 +87,11 @@ const getLinkName = (url: string, linkCounter: number) => {
   // GitHub links
   if (urlLower.includes('github.com')) {
     return 'GitHub';
+  }
+
+  // Slack links
+  if (urlLower.includes('slack.com') || urlLower.includes('.slack.com')) {
+    return 'Slack';
   }
 
   // Documentation sites

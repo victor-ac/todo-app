@@ -85,10 +85,10 @@ export function TaskManagement() {
   // Filter and sort tasks
   const filteredAndSortedTasks = useMemo(() => {
     const filtered = tasks.filter(task => {
-      // Text search - now includes references
+      // Text search - now includes references with null check
       if (searchQuery && !(
         task.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        task.references.toLowerCase().includes(searchQuery.toLowerCase())
+        (task.references && task.references.toLowerCase().includes(searchQuery.toLowerCase()))
       )) {
         return false;
       }
@@ -483,7 +483,10 @@ export function TaskManagement() {
               </div>
               {themes.map((theme) => {
                 const themeTasks = getTasksByTheme(theme.id).filter(task => {
-                  if (searchQuery && !task.name.toLowerCase().includes(searchQuery.toLowerCase())) {
+                  if (searchQuery && !(
+                    task.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                    (task.references && task.references.toLowerCase().includes(searchQuery.toLowerCase()))
+                  )) {
                     return false;
                   }
                   if (filterBy !== 'all' && task.status !== filterBy) {
@@ -542,7 +545,10 @@ export function TaskManagement() {
             <div className="space-y-4">
               {(() => {
                 const filteredOngoingTasks = ongoingTasks.filter(task => {
-                  if (searchQuery && !task.name.toLowerCase().includes(searchQuery.toLowerCase())) {
+                  if (searchQuery && !(
+                    task.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                    (task.references && task.references.toLowerCase().includes(searchQuery.toLowerCase()))
+                  )) {
                     return false;
                   }
                   if (selectedThemeFilter !== 'all' && task.themeId !== selectedThemeFilter) {
@@ -566,7 +572,7 @@ export function TaskManagement() {
                     {/* Separator between In Progress and Next tasks */}
                     {inProgressTasks.length > 0 && nextTasks.length > 0 && (
                       <div className="flex items-center justify-center my-6">
-                        <div className="h-px bg-gray-200" style={{ width: '450px' }}></div>
+                        <div className="h-px bg-gray-600" style={{ width: '450px' }}></div>
                       </div>
                     )}
 

@@ -39,11 +39,11 @@ export const TaskView: React.FC<TaskViewProps> = ({ viewType, onAddTaskForTheme 
   const filteredAndSortedTasks = useMemo(() => {
     let filteredTasks = tasks;
 
-    // Apply search query - now includes references
+    // Apply search query - now includes references with null check
     if (searchQuery) {
       filteredTasks = filteredTasks.filter(task =>
         task.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        task.references.toLowerCase().includes(searchQuery.toLowerCase())
+        (task.references && task.references.toLowerCase().includes(searchQuery.toLowerCase()))
       );
     }
 
@@ -388,7 +388,7 @@ export const TaskView: React.FC<TaskViewProps> = ({ viewType, onAddTaskForTheme 
                   {/* Separator between In Progress and Next tasks */}
                   {inProgressTasks.length > 0 && nextTasks.length > 0 && (
                     <div className="flex items-center justify-center my-6">
-                      <div className="h-px bg-gray-200" style={{ width: '450px' }}></div>
+                      <div className="h-px bg-gray-600" style={{ width: '450px' }}></div>
                     </div>
                   )}
 
