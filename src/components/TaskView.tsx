@@ -39,11 +39,11 @@ export const TaskView: React.FC<TaskViewProps> = ({ viewType, onAddTaskForTheme 
   const filteredAndSortedTasks = useMemo(() => {
     let filteredTasks = tasks;
 
-    // Apply search query - now includes notes
+    // Apply search query - now includes references
     if (searchQuery) {
       filteredTasks = filteredTasks.filter(task =>
         task.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        task.notes.toLowerCase().includes(searchQuery.toLowerCase())
+        task.references.toLowerCase().includes(searchQuery.toLowerCase())
       );
     }
 

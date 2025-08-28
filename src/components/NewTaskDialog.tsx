@@ -22,7 +22,7 @@ export const NewTaskDialog: React.FC<NewTaskDialogProps> = ({
 
   // Task form state
   const [newTaskName, setNewTaskName] = useState('');
-  const [newTaskNotes, setNewTaskNotes] = useState('');
+  const [newTaskReferences, setNewTaskReferences] = useState('');
   const [selectedThemeId, setSelectedThemeId] = useState('');
   const [taskPriority, setTaskPriority] = useState<TaskPriority>('medium');
 
@@ -33,7 +33,7 @@ export const NewTaskDialog: React.FC<NewTaskDialogProps> = ({
     } else if (isOpen && !preselectedThemeId) {
       // Reset form when opening without preselection
       setNewTaskName('');
-      setNewTaskNotes('');
+      setNewTaskReferences('');
       setSelectedThemeId('');
       setTaskPriority('medium');
     }
@@ -60,7 +60,7 @@ export const NewTaskDialog: React.FC<NewTaskDialogProps> = ({
     try {
       const taskData: CreateTaskData = {
         name: newTaskName.trim(),
-        notes: newTaskNotes.trim(),
+        references: newTaskReferences.trim(),
         themeId: selectedThemeId,
         priority: taskPriority,
         status: 'pending',
@@ -68,7 +68,7 @@ export const NewTaskDialog: React.FC<NewTaskDialogProps> = ({
 
       createTask(taskData);
       setNewTaskName('');
-      setNewTaskNotes('');
+      setNewTaskReferences('');
       setSelectedThemeId('');
       setTaskPriority('medium');
       onClose();
@@ -115,13 +115,14 @@ export const NewTaskDialog: React.FC<NewTaskDialogProps> = ({
           </div>
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">
-              Notes
+              References
             </label>
             <textarea
-              value={newTaskNotes}
-              onChange={(e) => setNewTaskNotes(e.target.value)}
-              placeholder="Enter task notes..."
-              className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              value={newTaskReferences}
+              onChange={(e) => setNewTaskReferences(e.target.value)}
+              placeholder="Add links and references..."
+              rows={3}
+              className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-vertical"
             />
           </div>
           <div>

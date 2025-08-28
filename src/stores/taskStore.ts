@@ -35,7 +35,7 @@ export const useTaskStore = create<TaskStore>((set, get) => ({
       name: data.name,
       status: data.status || 'pending',
       priority: data.priority || 'medium',
-      notes: data.notes || '',
+      references: data.references || '',
       themeId: data.themeId,
       createdAt: now,
       updatedAt: now,

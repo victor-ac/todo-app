@@ -1,7 +1,7 @@
-import { Calendar, Clock, Eye, AlertTriangle, CheckCircle2, FileText } from 'lucide-react';
+import { Calendar, Clock, Eye, AlertTriangle, CheckCircle2 } from 'lucide-react';
 import { useThemeStore } from '../stores/themeStore';
 import type { Task, TaskStatus, TaskPriority } from '../types/data';
-import { formatTextWithLinks } from '../utils/textUtils';
+import { formatTextWithLinks, getPrimaryNotesIcon } from '../utils/textUtils';
 
 // Status badge configuration
 const STATUS_CONFIG = {
@@ -78,12 +78,15 @@ export function TaskCard({
             </div>
           )}
 
-          {/* Notes with link formatting */}
-          {task.notes && (
+          {/* References with link formatting */}
+          {task.references && (
             <div className="mt-2 p-2 bg-gray-50 rounded text-xs text-gray-700 border-l-2 border-blue-200">
               <div className="flex items-start gap-1">
-                <FileText className="w-3 h-3 text-gray-400 flex-shrink-0 mt-0.5" />
-                <div className="break-words whitespace-pre-wrap">{formatTextWithLinks(task.notes)}</div>
+                {(() => {
+                  const IconComponent = getPrimaryNotesIcon(task.references);
+                  return <IconComponent className="w-3 h-3 text-gray-400 flex-shrink-0 mt-0.5" />;
+                })()}
+                <div className="break-words whitespace-pre-wrap">{formatTextWithLinks(task.references)}</div>
               </div>
             </div>
           )}

@@ -8,7 +8,7 @@ export interface Task {
   name: string;
   status: TaskStatus;
   priority: TaskPriority;
-  notes: string;
+  references: string;
   themeId: string;
   createdAt: number;
   updatedAt: number;
@@ -28,7 +28,7 @@ export interface CreateTaskData {
   name: string;
   status?: TaskStatus;
   priority?: TaskPriority;
-  notes?: string;
+  references?: string;
   themeId: string;
 }
 
@@ -37,7 +37,7 @@ export interface UpdateTaskData {
   name?: string;
   status?: TaskStatus;
   priority?: TaskPriority;
-  notes?: string;
+  references?: string;
   themeId?: string;
 }
 

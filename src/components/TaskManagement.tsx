@@ -53,7 +53,7 @@ export function TaskManagement() {
   const [editingTask, setEditingTask] = useState<Task | null>(null);
   const [editingTheme, setEditingTheme] = useState<Theme | null>(null);
   const [editTaskName, setEditTaskName] = useState('');
-  const [editTaskNotes, setEditTaskNotes] = useState('');
+  const [editTaskReferences, setEditTaskReferences] = useState('');
   const [editTaskThemeId, setEditTaskThemeId] = useState('');
   const [editTaskPriority, setEditTaskPriority] = useState<TaskPriority>('medium');
   const [editThemeName, setEditThemeName] = useState('');
@@ -85,10 +85,10 @@ export function TaskManagement() {
   // Filter and sort tasks
   const filteredAndSortedTasks = useMemo(() => {
     const filtered = tasks.filter(task => {
-      // Text search - now includes notes
+      // Text search - now includes references
       if (searchQuery && !(
         task.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        task.notes.toLowerCase().includes(searchQuery.toLowerCase())
+        task.references.toLowerCase().includes(searchQuery.toLowerCase())
       )) {
         return false;
       }
@@ -187,7 +187,7 @@ export function TaskManagement() {
   const handleEditTask = (task: Task) => {
     setEditingTask(task);
     setEditTaskName(task.name);
-    setEditTaskNotes(task.notes);
+    setEditTaskReferences(task.references);
     setEditTaskThemeId(task.themeId);
     setEditTaskPriority(task.priority);
   };
@@ -199,13 +199,13 @@ export function TaskManagement() {
     try {
       updateTask(editingTask.id, {
         name: editTaskName.trim(),
-        notes: editTaskNotes.trim(),
+        references: editTaskReferences.trim(),
         themeId: editTaskThemeId,
         priority: editTaskPriority,
       });
       setEditingTask(null);
       setEditTaskName('');
-      setEditTaskNotes('');
+      setEditTaskReferences('');
       setEditTaskThemeId('');
       setEditTaskPriority('medium');
     } catch (error) {
@@ -735,13 +735,14 @@ export function TaskManagement() {
               </div>
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Notes
+                  References
                 </label>
                 <textarea
-                  value={editTaskNotes}
-                  onChange={(e) => setEditTaskNotes(e.target.value)}
-                  placeholder="Enter task notes..."
-                  className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  value={editTaskReferences}
+                  onChange={(e) => setEditTaskReferences(e.target.value)}
+                  placeholder="Add links and references..."
+                  rows={3}
+                  className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-vertical"
                 />
               </div>
               <div>
