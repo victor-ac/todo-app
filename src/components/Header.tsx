@@ -61,7 +61,7 @@ export function Header({ isLoading, onSave }: HeaderProps) {
             <button
               onClick={async () => {
                 try {
-                  await useAuthStore.getState().logout();
+                  await useAuthStore.getState().logout(true); // Clear file handle on intentional logout
                 } catch (error) {
                   console.error('Error during logout:', error);
                 }

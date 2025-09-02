@@ -13,7 +13,7 @@ import { encryptedStorage } from '../utils/storage';
 interface AuthStore extends AuthState {
   // Actions
   login: (method: 'passkey' | 'password', credentialId?: string) => Promise<CryptoKey>;
-  logout: () => Promise<void>;
+  logout: (clearFile?: boolean) => Promise<void>;
   setupPasskey: () => Promise<string>;
   checkSupport: () => Promise<{ webauthn: boolean; platform: boolean }>;
   updateActivity: () => void;
@@ -72,7 +72,7 @@ export const useAuthStore = create<AuthStore>()(
         }
       },
 
-      logout: async () => {
+      logout: async (clearFile: boolean = false) => {
         set({
           isAuthenticated: false,
           // Don't clear authMethod and credentialId - keep them to remember setup state
@@ -80,8 +80,8 @@ export const useAuthStore = create<AuthStore>()(
         });
         get().setEncryptionKey(null);
 
-        // Clear encrypted storage and wait for file handle to be released
-        await encryptedStorage.clear();
+        // Clear encrypted storage, but optionally preserve file handle
+        await encryptedStorage.clear(clearFile);
       },
 
       setupPasskey: async () => {

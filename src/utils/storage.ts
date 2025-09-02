@@ -162,13 +162,16 @@ export class EncryptedStorage {
   }
 
   // Clear storage state
-  async clear(): Promise<void> {
+  async clear(clearFile: boolean = true): Promise<void> {
     this.encryptionKey = null;
     this.authMethod = null;
     this.salt = null;
     this.stopAutoSave();
-    // Wait for file handle to be properly released
-    await clearCurrentFile();
+
+    // Only clear file handle if explicitly requested (e.g., intentional logout)
+    if (clearFile) {
+      await clearCurrentFile();
+    }
   }
 }
 
