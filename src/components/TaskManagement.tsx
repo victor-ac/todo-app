@@ -187,7 +187,7 @@ export function TaskManagement() {
   const handleEditTask = (task: Task) => {
     setEditingTask(task);
     setEditTaskName(task.name);
-    setEditTaskReferences(task.references);
+    setEditTaskReferences(task.references || ''); // Provide empty string fallback
     setEditTaskThemeId(task.themeId);
     setEditTaskPriority(task.priority);
   };
@@ -199,7 +199,7 @@ export function TaskManagement() {
     try {
       updateTask(editingTask.id, {
         name: editTaskName.trim(),
-        references: editTaskReferences.trim(),
+        references: (editTaskReferences || '').trim(), // Safe trim with fallback
         themeId: editTaskThemeId,
         priority: editTaskPriority,
       });
