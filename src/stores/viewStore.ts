@@ -1,7 +1,40 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
+import type { SortField, SortDirection, FilterOptions } from '../components/SearchControls';
 
 export type ViewType = 'themes' | 'consolidated' | 'ongoing' | 'management';
+
+// Define filter state types
+type BaseFilters = {
+  searchQuery: string;
+  sortField: SortField;
+  sortDirection: SortDirection;
+  filters: FilterOptions;
+  showFilters: boolean;
+};
+
+type ThemeFilters = BaseFilters & {
+  showCompletedTasks: boolean;
+};
+
+type OtherFilters = BaseFilters & {
+  showCompletedTasks?: boolean;
+};
+
+interface FilterState {
+  // Filter states for each view
+  themesFilters: ThemeFilters;
+  consolidatedFilters: OtherFilters;
+  ongoingFilters: OtherFilters;
+
+  // Actions to update filters
+  updateThemesFilters: (updates: Partial<ThemeFilters>) => void;
+  updateConsolidatedFilters: (updates: Partial<OtherFilters>) => void;
+  updateOngoingFilters: (updates: Partial<OtherFilters>) => void;
+
+  // Helper to get current filters for a view
+  getFiltersForView: (viewType: ViewType) => BaseFilters | ThemeFilters;
+}
 
 interface ViewState {
   currentView: ViewType;
@@ -28,6 +61,70 @@ interface ViewState {
     value: ViewState['preferences'][K]
   ) => void;
 }
+
+// Create the filter store
+export const useFilterStore = create<FilterState>()(
+  persist(
+    (set, get) => ({
+      // Initial filter states
+      themesFilters: {
+        searchQuery: '',
+        sortField: 'priority',
+        sortDirection: 'desc',
+        filters: {},
+        showFilters: false,
+        showCompletedTasks: false,
+      },
+      consolidatedFilters: {
+        searchQuery: '',
+        sortField: 'priority',
+        sortDirection: 'desc',
+        filters: {},
+        showFilters: false,
+      },
+      ongoingFilters: {
+        searchQuery: '',
+        sortField: 'priority',
+        sortDirection: 'desc',
+        filters: {},
+        showFilters: false,
+      },
+
+      // Actions
+      updateThemesFilters: (updates) =>
+        set((state) => ({
+          themesFilters: { ...state.themesFilters, ...updates },
+        })),
+
+      updateConsolidatedFilters: (updates) =>
+        set((state) => ({
+          consolidatedFilters: { ...state.consolidatedFilters, ...updates },
+        })),
+
+      updateOngoingFilters: (updates) =>
+        set((state) => ({
+          ongoingFilters: { ...state.ongoingFilters, ...updates },
+        })),
+
+      getFiltersForView: (viewType) => {
+        const state = get();
+        switch (viewType) {
+          case 'themes':
+            return state.themesFilters;
+          case 'consolidated':
+            return state.consolidatedFilters;
+          case 'ongoing':
+            return state.ongoingFilters;
+          default:
+            return state.consolidatedFilters;
+        }
+      },
+    }),
+    {
+      name: 'todo-filter-store',
+    }
+  )
+);
 
 export const useViewStore = create<ViewState>()(
   persist(

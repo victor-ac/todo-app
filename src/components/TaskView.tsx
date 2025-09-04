@@ -1,9 +1,10 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useCallback } from 'react';
 import { Search, XCircle, Plus } from 'lucide-react';
 import { useTaskStore } from '../stores/taskStore';
 import { useThemeStore } from '../stores/themeStore';
+import { useFilterStore } from '../stores/viewStore';
 import { TaskCard } from './TaskCard';
-import { SearchControls, type SortField, type SortDirection, type FilterOptions } from './SearchControls';
+import { SearchControls, type SortField, type FilterOptions } from './SearchControls';
 import type { Task, TaskStatus } from '../types/data';
 
 interface TaskViewProps {
@@ -25,42 +26,62 @@ export const TaskView: React.FC<TaskViewProps> = ({ viewType, onAddTaskForTheme 
   const { tasks, updateTask, deleteTask } = useTaskStore();
   const { themes, getTheme } = useThemeStore();
 
-  const [searchQuery, setSearchQuery] = useState('');
-  const [sortField, setSortField] = useState<SortField>('priority');
-  const [sortDirection, setSortDirection] = useState<SortDirection>('desc');
-  const [filters, setFilters] = useState<FilterOptions>({});
-  const [showFilters, setShowFilters] = useState(false);
+  // Use persistent filter store instead of local state
+  const {
+    updateThemesFilters,
+    updateConsolidatedFilters,
+    updateOngoingFilters,
+    getFiltersForView
+  } = useFilterStore();
+
   const [deleteConfirmation, setDeleteConfirmation] = useState<{ taskId: string; taskName: string } | null>(null);
 
-  // Add toggle for showing completed tasks in theme view
-  const [showCompletedTasks, setShowCompletedTasks] = useState(false);
+  // Get current filter state and update function based on view type
+  const currentFilters = getFiltersForView(viewType);
+  const updateCurrentFilters = useMemo(() => {
+    switch (viewType) {
+      case 'themes':
+        return updateThemesFilters;
+      case 'consolidated':
+        return updateConsolidatedFilters;
+      case 'ongoing':
+        return updateOngoingFilters;
+      default:
+        return updateConsolidatedFilters;
+    }
+  }, [viewType, updateThemesFilters, updateConsolidatedFilters, updateOngoingFilters]);
+
+  // Type guard to check if current filters have showCompletedTasks
+  const hasShowCompletedTasks = useCallback((filters: typeof currentFilters): filters is typeof currentFilters & { showCompletedTasks: boolean } => {
+    return 'showCompletedTasks' in filters;
+  }, []);
 
   // Filter and sort tasks
   const filteredAndSortedTasks = useMemo(() => {
     let filteredTasks = tasks;
 
     // Apply search query - now includes references with null check
-    if (searchQuery) {
+    if (currentFilters.searchQuery) {
       filteredTasks = filteredTasks.filter(task =>
-        task.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        (task.references && task.references.toLowerCase().includes(searchQuery.toLowerCase()))
+        task.name.toLowerCase().includes(currentFilters.searchQuery.toLowerCase()) ||
+        (task.references && task.references.toLowerCase().includes(currentFilters.searchQuery.toLowerCase()))
       );
     }
 
     // Filter out completed tasks in theme view when toggle is OFF
-    if (viewType === 'themes' && !showCompletedTasks) {
+    if (viewType === 'themes' && hasShowCompletedTasks(currentFilters) && !currentFilters.showCompletedTasks) {
       filteredTasks = filteredTasks.filter(task => task.status !== 'done');
     }
 
     // Apply filters
-    if (filters.status) {
-      filteredTasks = filteredTasks.filter(task => filters.status!.includes(task.status));
+    if (currentFilters.filters.status) {
+      filteredTasks = filteredTasks.filter(task => currentFilters.filters.status!.includes(task.status));
     }
-    if (filters.priority) {
-      filteredTasks = filteredTasks.filter(task => filters.priority!.includes(task.priority));
+    if (currentFilters.filters.priority) {
+      filteredTasks = filteredTasks.filter(task => currentFilters.filters.priority!.includes(task.priority));
     }
-    if (filters.themeId) {
-      filteredTasks = filteredTasks.filter(task => filters.themeId!.includes(task.themeId));
+    if (currentFilters.filters.themeId) {
+      filteredTasks = filteredTasks.filter(task => currentFilters.filters.themeId!.includes(task.themeId));
     }
 
     // Apply view-specific filtering and sorting
@@ -74,9 +95,9 @@ export const TaskView: React.FC<TaskViewProps> = ({ viewType, onAddTaskForTheme 
 
       const sortTasksByField = (tasks: Task[]) => {
         return [...tasks].sort((a, b) => {
-          let aValue: any, bValue: any;
+          let aValue: string | number, bValue: string | number;
 
-          switch (sortField) {
+          switch (currentFilters.sortField) {
             case 'name':
               aValue = a.name.toLowerCase();
               bValue = b.name.toLowerCase();
@@ -105,8 +126,8 @@ export const TaskView: React.FC<TaskViewProps> = ({ viewType, onAddTaskForTheme 
               return 0;
           }
 
-          if (aValue < bValue) return sortDirection === 'asc' ? -1 : 1;
-          if (aValue > bValue) return sortDirection === 'asc' ? 1 : -1;
+          if (aValue < bValue) return currentFilters.sortDirection === 'asc' ? -1 : 1;
+          if (aValue > bValue) return currentFilters.sortDirection === 'asc' ? 1 : -1;
           return 0;
         });
       };
@@ -119,9 +140,9 @@ export const TaskView: React.FC<TaskViewProps> = ({ viewType, onAddTaskForTheme 
     } else {
       // For other views, apply normal sorting
       filteredTasks = [...filteredTasks].sort((a, b) => {
-        let aValue: any, bValue: any;
+        let aValue: string | number, bValue: string | number;
 
-        switch (sortField) {
+        switch (currentFilters.sortField) {
           case 'name':
             aValue = a.name.toLowerCase();
             bValue = b.name.toLowerCase();
@@ -150,20 +171,20 @@ export const TaskView: React.FC<TaskViewProps> = ({ viewType, onAddTaskForTheme 
             return 0;
         }
 
-        if (aValue < bValue) return sortDirection === 'asc' ? -1 : 1;
-        if (aValue > bValue) return sortDirection === 'asc' ? 1 : -1;
+        if (aValue < bValue) return currentFilters.sortDirection === 'asc' ? -1 : 1;
+        if (aValue > bValue) return currentFilters.sortDirection === 'asc' ? 1 : -1;
         return 0;
       });
     }
 
     return filteredTasks;
-  }, [tasks, searchQuery, filters, sortField, sortDirection, viewType, getTheme, showCompletedTasks]);
+  }, [tasks, currentFilters, viewType, getTheme, hasShowCompletedTasks]);
 
   // Group tasks by theme for theme view
   const groupedTasks = useMemo(() => {
     if (viewType !== 'themes') return null;
 
-    const groups = new Map<string, { theme: any; tasks: Task[] }>();
+    const groups = new Map<string, { theme: ReturnType<typeof getTheme>; tasks: Task[] }>();
 
     filteredAndSortedTasks.forEach(task => {
       const theme = getTheme(task.themeId);
@@ -178,15 +199,15 @@ export const TaskView: React.FC<TaskViewProps> = ({ viewType, onAddTaskForTheme 
       ...group,
       tasks: group.tasks.sort((a, b) => {
         // If show completed toggle is ON, put done tasks at the end
-        if (showCompletedTasks) {
+        if (hasShowCompletedTasks(currentFilters) && currentFilters.showCompletedTasks) {
           if (a.status === 'done' && b.status !== 'done') return 1;
           if (a.status !== 'done' && b.status === 'done') return -1;
         }
 
         // Then apply normal sorting
-        let aValue: any, bValue: any;
+        let aValue: string | number, bValue: string | number;
 
-        switch (sortField) {
+        switch (currentFilters.sortField) {
           case 'name':
             aValue = a.name.toLowerCase();
             bValue = b.name.toLowerCase();
@@ -211,8 +232,8 @@ export const TaskView: React.FC<TaskViewProps> = ({ viewType, onAddTaskForTheme 
             return 0;
         }
 
-        if (aValue < bValue) return sortDirection === 'asc' ? -1 : 1;
-        if (aValue > bValue) return sortDirection === 'asc' ? 1 : -1;
+        if (aValue < bValue) return currentFilters.sortDirection === 'asc' ? -1 : 1;
+        if (aValue > bValue) return currentFilters.sortDirection === 'asc' ? 1 : -1;
         return 0;
       })
     }));
@@ -223,34 +244,35 @@ export const TaskView: React.FC<TaskViewProps> = ({ viewType, onAddTaskForTheme 
       if (!b.theme) return -1;
       return a.theme.name.localeCompare(b.theme.name);
     });
-  }, [filteredAndSortedTasks, viewType, getTheme, showCompletedTasks, sortField, sortDirection]);
+  }, [filteredAndSortedTasks, viewType, getTheme, currentFilters, hasShowCompletedTasks]);
 
   const handleSort = (field: SortField) => {
-    if (sortField === field) {
-      setSortDirection(sortDirection === 'asc' ? 'desc' : 'asc');
+    if (currentFilters.sortField === field) {
+      updateCurrentFilters({ sortDirection: currentFilters.sortDirection === 'asc' ? 'desc' : 'asc' });
     } else {
-      setSortField(field);
-      setSortDirection('desc');
+      updateCurrentFilters({ sortField: field, sortDirection: 'desc' });
     }
   };
 
   const toggleFilter = (type: keyof FilterOptions, value: string) => {
-    setFilters(prev => {
-      const currentValues = prev[type] as string[] || [];
-      const newValues = currentValues.includes(value)
-        ? currentValues.filter(v => v !== value)
-        : [...currentValues, value];
+    const currentTypeFilters = currentFilters.filters[type] || [];
+    const isCurrentlySelected = currentTypeFilters.includes(value as never);
 
-      return {
-        ...prev,
-        [type]: newValues.length > 0 ? newValues : undefined
-      };
+    updateCurrentFilters({
+      filters: {
+        ...currentFilters.filters,
+        [type]: isCurrentlySelected
+          ? currentTypeFilters.filter(v => v !== value)
+          : [...currentTypeFilters, value]
+      }
     });
   };
 
   const clearFilters = () => {
-    setFilters({});
-    setSearchQuery('');
+    updateCurrentFilters({
+      searchQuery: '',
+      filters: {}
+    });
   };
 
   const handleStatusChange = (taskId: string, newStatus: TaskStatus) => {
@@ -263,17 +285,17 @@ export const TaskView: React.FC<TaskViewProps> = ({ viewType, onAddTaskForTheme 
       <div className="flex items-center gap-4">
         <div className="flex-1">
           <SearchControls
-            searchQuery={searchQuery}
-            onSearchChange={setSearchQuery}
-            sortField={sortField}
-            sortDirection={sortDirection}
-            onSortFieldChange={setSortField}
-            onSortToggle={() => handleSort(sortField)}
-            filters={filters}
+            searchQuery={currentFilters.searchQuery}
+            onSearchChange={searchQuery => updateCurrentFilters({ searchQuery })}
+            sortField={currentFilters.sortField}
+            sortDirection={currentFilters.sortDirection}
+            onSortFieldChange={sortField => updateCurrentFilters({ sortField })}
+            onSortToggle={() => handleSort(currentFilters.sortField)}
+            filters={currentFilters.filters}
             onFilterToggle={toggleFilter}
             onClearFilters={clearFilters}
-            showFilters={showFilters}
-            onToggleFilters={() => setShowFilters(!showFilters)}
+            showFilters={currentFilters.showFilters}
+            onToggleFilters={() => updateCurrentFilters({ showFilters: !currentFilters.showFilters })}
             themes={themes}
             isSimplified={viewType === 'ongoing'}
             availableSortFields={viewType === 'ongoing' ? ['priority', 'status'] : ['priority', 'status', 'name', 'theme', 'updatedAt', 'createdAt']}
@@ -287,15 +309,15 @@ export const TaskView: React.FC<TaskViewProps> = ({ viewType, onAddTaskForTheme 
             <label className="relative inline-flex items-center cursor-pointer">
               <input
                 type="checkbox"
-                checked={showCompletedTasks}
-                onChange={(e) => setShowCompletedTasks(e.target.checked)}
+                checked={hasShowCompletedTasks(currentFilters) && currentFilters.showCompletedTasks}
+                onChange={(e) => updateCurrentFilters({ showCompletedTasks: e.target.checked })}
                 className="sr-only peer"
               />
               <div className={`relative w-11 h-6 rounded-full peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 transition-colors ${
-                showCompletedTasks ? 'bg-blue-600' : 'bg-gray-200'
+                hasShowCompletedTasks(currentFilters) && currentFilters.showCompletedTasks ? 'bg-blue-600' : 'bg-gray-200'
               }`}>
                 <div className={`absolute top-[2px] left-[2px] bg-white w-5 h-5 rounded-full transition-transform ${
-                  showCompletedTasks ? 'translate-x-5' : 'translate-x-0'
+                  hasShowCompletedTasks(currentFilters) && currentFilters.showCompletedTasks ? 'translate-x-5' : 'translate-x-0'
                 }`}></div>
               </div>
             </label>

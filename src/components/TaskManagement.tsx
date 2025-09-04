@@ -41,13 +41,27 @@ export function TaskManagement() {
   const { showCreateTaskDialog, preselectedThemeId, closeCreateTaskDialog, openCreateTaskDialog } = useViewStore();
 
   const [currentView, setCurrentView] = useState<ViewType>('all');
-  const [searchQuery, setSearchQuery] = useState('');
-  const [sortBy, setSortBy] = useState<SortOption>('created');
-  const [filterBy, setFilterBy] = useState<FilterOption>('all');
-  const [selectedThemeFilter, setSelectedThemeFilter] = useState<string>('all');
 
-  // Add toggle for showing completed tasks in theme view
-  const [showCompletedTasks, setShowCompletedTasks] = useState(false);
+  // Separate filter states for each view
+  const [allTasksFilters, setAllTasksFilters] = useState({
+    searchQuery: '',
+    sortBy: 'created' as SortOption,
+    filterBy: 'all' as FilterOption,
+    selectedThemeFilter: 'all'
+  });
+
+  const [ongoingFilters, setOngoingFilters] = useState({
+    searchQuery: '',
+    sortBy: 'created' as SortOption,
+    selectedThemeFilter: 'all'
+  });
+
+  const [themeViewFilters, setThemeViewFilters] = useState({
+    searchQuery: '',
+    sortBy: 'created' as SortOption,
+    filterBy: 'all' as FilterOption,
+    showCompletedTasks: false
+  });
 
   // Edit state
   const [editingTask, setEditingTask] = useState<Task | null>(null);
@@ -86,20 +100,20 @@ export function TaskManagement() {
   const filteredAndSortedTasks = useMemo(() => {
     const filtered = tasks.filter(task => {
       // Text search - now includes references with null check
-      if (searchQuery && !(
-        task.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        (task.references && task.references.toLowerCase().includes(searchQuery.toLowerCase()))
+      if (allTasksFilters.searchQuery && !(
+        task.name.toLowerCase().includes(allTasksFilters.searchQuery.toLowerCase()) ||
+        (task.references && task.references.toLowerCase().includes(allTasksFilters.searchQuery.toLowerCase()))
       )) {
         return false;
       }
 
       // Status filter
-      if (filterBy !== 'all' && task.status !== filterBy) {
+      if (allTasksFilters.filterBy !== 'all' && task.status !== allTasksFilters.filterBy) {
         return false;
       }
 
       // Theme filter
-      if (selectedThemeFilter !== 'all' && task.themeId !== selectedThemeFilter) {
+      if (allTasksFilters.selectedThemeFilter !== 'all' && task.themeId !== allTasksFilters.selectedThemeFilter) {
         return false;
       }
 
@@ -108,7 +122,7 @@ export function TaskManagement() {
 
     // Sort tasks
     filtered.sort((a, b) => {
-      switch (sortBy) {
+      switch (allTasksFilters.sortBy) {
         case 'name':
           return a.name.localeCompare(b.name);
         case 'priority':
@@ -125,7 +139,7 @@ export function TaskManagement() {
     });
 
     return filtered;
-  }, [tasks, searchQuery, sortBy, filterBy, selectedThemeFilter]);
+  }, [tasks, allTasksFilters]);
 
   // Get ongoing tasks (in progress and next, with proper status grouping)
   const ongoingTasks = useMemo(() => {
@@ -135,7 +149,7 @@ export function TaskManagement() {
     // Sort each group by the selected sort option
     const sortTasks = (tasksToSort: Task[]) => {
       return [...tasksToSort].sort((a, b) => {
-        switch (sortBy) {
+        switch (ongoingFilters.sortBy) {
           case 'name':
             return a.name.localeCompare(b.name);
           case 'priority':
@@ -157,7 +171,7 @@ export function TaskManagement() {
       ...sortTasks(inProgressTasks),
       ...sortTasks(nextTasks)
     ];
-  }, [tasks, sortBy]);
+  }, [tasks, ongoingFilters]);
 
   // Analytics data
   const analytics = useMemo(() => {
@@ -380,45 +394,85 @@ export function TaskManagement() {
               <input
                 type="text"
                 placeholder="Search tasks..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
+                value={
+                  currentView === 'all' ? allTasksFilters.searchQuery :
+                  currentView === 'ongoing' ? ongoingFilters.searchQuery :
+                  themeViewFilters.searchQuery
+                }
+                onChange={(e) => {
+                  if (currentView === 'all') {
+                    setAllTasksFilters({ ...allTasksFilters, searchQuery: e.target.value });
+                  } else if (currentView === 'ongoing') {
+                    setOngoingFilters({ ...ongoingFilters, searchQuery: e.target.value });
+                  } else if (currentView === 'by-theme') {
+                    setThemeViewFilters({ ...themeViewFilters, searchQuery: e.target.value });
+                  }
+                }}
                 className="w-full pl-10 pr-4 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
               />
             </div>
 
-            {/* Status Filter */}
-            <select
-              value={filterBy}
-              onChange={(e) => setFilterBy(e.target.value as FilterOption)}
-              className="px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-            >
-              <option value="all">All Status</option>
-              <option value="pending">Pending</option>
-              <option value="in progress">In Progress</option>
-              <option value="done">Done</option>
-              <option value="blocked">Blocked</option>
-              <option value="postponed">Postponed</option>
-              <option value="next">Next</option>
-            </select>
+            {/* Status Filter - Only for All Tasks and Theme View */}
+            {currentView !== 'ongoing' && (
+              <select
+                value={currentView === 'all' ? allTasksFilters.filterBy : themeViewFilters.filterBy}
+                onChange={(e) => {
+                  if (currentView === 'all') {
+                    setAllTasksFilters({ ...allTasksFilters, filterBy: e.target.value as FilterOption });
+                  } else if (currentView === 'by-theme') {
+                    setThemeViewFilters({ ...themeViewFilters, filterBy: e.target.value as FilterOption });
+                  }
+                }}
+                className="px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              >
+                <option value="all">All Status</option>
+                <option value="pending">Pending</option>
+                <option value="in progress">In Progress</option>
+                <option value="done">Done</option>
+                <option value="blocked">Blocked</option>
+                <option value="postponed">Postponed</option>
+                <option value="next">Next</option>
+              </select>
+            )}
 
-            {/* Theme Filter */}
-            <select
-              value={selectedThemeFilter}
-              onChange={(e) => setSelectedThemeFilter(e.target.value)}
-              className="px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-            >
-              <option value="all">All Themes</option>
-              {themes.map((theme) => (
-                <option key={theme.id} value={theme.id}>
-                  {theme.name}
-                </option>
-              ))}
-            </select>
+            {/* Theme Filter - Only for All Tasks and Ongoing */}
+            {currentView !== 'by-theme' && (
+              <select
+                value={currentView === 'all' ? allTasksFilters.selectedThemeFilter : ongoingFilters.selectedThemeFilter}
+                onChange={(e) => {
+                  if (currentView === 'all') {
+                    setAllTasksFilters({ ...allTasksFilters, selectedThemeFilter: e.target.value });
+                  } else if (currentView === 'ongoing') {
+                    setOngoingFilters({ ...ongoingFilters, selectedThemeFilter: e.target.value });
+                  }
+                }}
+                className="px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              >
+                <option value="all">All Themes</option>
+                {themes.map((theme) => (
+                  <option key={theme.id} value={theme.id}>
+                    {theme.name}
+                  </option>
+                ))}
+              </select>
+            )}
 
             {/* Sort */}
             <select
-              value={sortBy}
-              onChange={(e) => setSortBy(e.target.value as SortOption)}
+              value={
+                currentView === 'all' ? allTasksFilters.sortBy :
+                currentView === 'ongoing' ? ongoingFilters.sortBy :
+                themeViewFilters.sortBy
+              }
+              onChange={(e) => {
+                if (currentView === 'all') {
+                  setAllTasksFilters({ ...allTasksFilters, sortBy: e.target.value as SortOption });
+                } else if (currentView === 'ongoing') {
+                  setOngoingFilters({ ...ongoingFilters, sortBy: e.target.value as SortOption });
+                } else if (currentView === 'by-theme') {
+                  setThemeViewFilters({ ...themeViewFilters, sortBy: e.target.value as SortOption });
+                }
+              }}
               className="px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
               style={{ minWidth: '165px' }}
             >
@@ -439,13 +493,13 @@ export function TaskManagement() {
             <div className="text-center py-12 bg-white/80 backdrop-blur-sm rounded-xl border border-white/20">
               <List className="w-12 h-12 text-gray-400 mx-auto mb-4" />
               <h3 className="text-lg font-medium text-gray-900 mb-2">
-                {searchQuery || filterBy !== 'all' || selectedThemeFilter !== 'all'
+                {allTasksFilters.searchQuery || allTasksFilters.filterBy !== 'all' || allTasksFilters.selectedThemeFilter !== 'all'
                   ? 'No tasks match your filters'
                   : 'No tasks yet'
                 }
               </h3>
               <p className="text-gray-500">
-                {searchQuery || filterBy !== 'all' || selectedThemeFilter !== 'all'
+                {allTasksFilters.searchQuery || allTasksFilters.filterBy !== 'all' || allTasksFilters.selectedThemeFilter !== 'all'
                   ? 'Try adjusting your search or filters'
                   : 'Create your first task to get started'
                 }
@@ -473,8 +527,8 @@ export function TaskManagement() {
                 <input
                   type="checkbox"
                   id="showCompletedTasks"
-                  checked={showCompletedTasks}
-                  onChange={() => setShowCompletedTasks(!showCompletedTasks)}
+                  checked={themeViewFilters.showCompletedTasks}
+                  onChange={() => setThemeViewFilters({ ...themeViewFilters, showCompletedTasks: !themeViewFilters.showCompletedTasks })}
                   className="h-4 w-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
                 />
                 <label htmlFor="showCompletedTasks" className="text-sm text-gray-700">
@@ -483,16 +537,16 @@ export function TaskManagement() {
               </div>
               {themes.map((theme) => {
                 const themeTasks = getTasksByTheme(theme.id).filter(task => {
-                  if (searchQuery && !(
-                    task.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                    (task.references && task.references.toLowerCase().includes(searchQuery.toLowerCase()))
+                  if (themeViewFilters.searchQuery && !(
+                    task.name.toLowerCase().includes(themeViewFilters.searchQuery.toLowerCase()) ||
+                    (task.references && task.references.toLowerCase().includes(themeViewFilters.searchQuery.toLowerCase()))
                   )) {
                     return false;
                   }
-                  if (filterBy !== 'all' && task.status !== filterBy) {
+                  if (themeViewFilters.filterBy !== 'all' && task.status !== themeViewFilters.filterBy) {
                     return false;
                   }
-                  if (!showCompletedTasks && task.status === 'done') {
+                  if (!themeViewFilters.showCompletedTasks && task.status === 'done') {
                     return false;
                   }
                   return true;
@@ -545,13 +599,13 @@ export function TaskManagement() {
             <div className="space-y-4">
               {(() => {
                 const filteredOngoingTasks = ongoingTasks.filter(task => {
-                  if (searchQuery && !(
-                    task.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                    (task.references && task.references.toLowerCase().includes(searchQuery.toLowerCase()))
+                  if (ongoingFilters.searchQuery && !(
+                    task.name.toLowerCase().includes(ongoingFilters.searchQuery.toLowerCase()) ||
+                    (task.references && task.references.toLowerCase().includes(ongoingFilters.searchQuery.toLowerCase()))
                   )) {
                     return false;
                   }
-                  if (selectedThemeFilter !== 'all' && task.themeId !== selectedThemeFilter) {
+                  if (ongoingFilters.selectedThemeFilter !== 'all' && task.themeId !== ongoingFilters.selectedThemeFilter) {
                     return false;
                   }
                   return true;
