@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useCallback } from 'react';
+import React, { useState, useMemo, useCallback, useEffect } from 'react';
 import { Search, XCircle, Plus } from 'lucide-react';
 import { useTaskStore } from '../stores/taskStore';
 import { useThemeStore } from '../stores/themeStore';
@@ -55,6 +55,19 @@ export const TaskView: React.FC<TaskViewProps> = ({ viewType, onAddTaskForTheme 
   const hasShowCompletedTasks = useCallback((filters: typeof currentFilters): filters is typeof currentFilters & { showCompletedTasks: boolean } => {
     return 'showCompletedTasks' in filters;
   }, []);
+
+  // Synchronize "show completed" toggle with status filters
+  useEffect(() => {
+    if (viewType === 'themes' && hasShowCompletedTasks(currentFilters)) {
+      const statusFilters = currentFilters.filters.status || [];
+      const hasDoneFilter = statusFilters.includes('done');
+
+      // If the toggle state doesn't match the filter state, update the toggle
+      if (currentFilters.showCompletedTasks !== hasDoneFilter) {
+        updateCurrentFilters({ showCompletedTasks: hasDoneFilter });
+      }
+    }
+  }, [currentFilters.filters.status, viewType, hasShowCompletedTasks, currentFilters, updateCurrentFilters]);
 
   // Filter and sort tasks
   const filteredAndSortedTasks = useMemo(() => {
@@ -310,7 +323,22 @@ export const TaskView: React.FC<TaskViewProps> = ({ viewType, onAddTaskForTheme 
               <input
                 type="checkbox"
                 checked={hasShowCompletedTasks(currentFilters) && currentFilters.showCompletedTasks}
-                onChange={(e) => updateCurrentFilters({ showCompletedTasks: e.target.checked })}
+                onChange={(e) => {
+                  const showCompleted = e.target.checked;
+                  const currentStatusFilters = currentFilters.filters.status || [];
+
+                  // Update the showCompletedTasks toggle
+                  updateCurrentFilters({
+                    showCompletedTasks: showCompleted,
+                    // Also update the status filters to include/exclude "done"
+                    filters: {
+                      ...currentFilters.filters,
+                      status: showCompleted
+                        ? [...currentStatusFilters.filter(s => s !== 'done'), 'done'] // Add "done" if not already present
+                        : currentStatusFilters.filter(s => s !== 'done') // Remove "done"
+                    }
+                  });
+                }}
                 className="sr-only peer"
               />
               <div className={`relative w-11 h-6 rounded-full peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 transition-colors ${

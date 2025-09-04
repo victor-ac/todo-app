@@ -32,6 +32,9 @@ interface FilterState {
   updateConsolidatedFilters: (updates: Partial<OtherFilters>) => void;
   updateOngoingFilters: (updates: Partial<OtherFilters>) => void;
 
+  // Reset functions
+  resetThemesFiltersToDefault: () => void;
+
   // Helper to get current filters for a view
   getFiltersForView: (viewType: ViewType) => BaseFilters | ThemeFilters;
 }
@@ -71,7 +74,9 @@ export const useFilterStore = create<FilterState>()(
         searchQuery: '',
         sortField: 'priority',
         sortDirection: 'desc',
-        filters: {},
+        filters: {
+          status: ['pending', 'blocked', 'postponed']
+        },
         showFilters: false,
         showCompletedTasks: false,
       },
@@ -106,11 +111,33 @@ export const useFilterStore = create<FilterState>()(
           ongoingFilters: { ...state.ongoingFilters, ...updates },
         })),
 
+      resetThemesFiltersToDefault: () =>
+        set((state) => ({
+          themesFilters: {
+            ...state.themesFilters,
+            filters: {
+              ...state.themesFilters.filters,
+              status: ['pending', 'blocked', 'postponed']
+            }
+          },
+        })),
+
       getFiltersForView: (viewType) => {
         const state = get();
         switch (viewType) {
           case 'themes':
-            return state.themesFilters;
+            // If no status filters are set for themes view, apply default ones
+            const themesFilters = state.themesFilters;
+            if (!themesFilters.filters.status || themesFilters.filters.status.length === 0) {
+              return {
+                ...themesFilters,
+                filters: {
+                  ...themesFilters.filters,
+                  status: ['pending', 'blocked', 'postponed']
+                }
+              };
+            }
+            return themesFilters;
           case 'consolidated':
             return state.consolidatedFilters;
           case 'ongoing':
