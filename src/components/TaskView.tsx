@@ -8,7 +8,7 @@ import { SearchControls, type SortField, type FilterOptions } from './SearchCont
 import type { Task, TaskStatus } from '../types/data';
 
 interface TaskViewProps {
-  viewType: 'themes' | 'consolidated' | 'ongoing';
+  viewType: 'backlog' | 'consolidated' | 'ongoing';
   onAddTaskForTheme?: (themeId: string) => void;
 }
 
@@ -28,7 +28,7 @@ export const TaskView: React.FC<TaskViewProps> = ({ viewType, onAddTaskForTheme 
 
   // Use persistent filter store instead of local state
   const {
-    updateThemesFilters,
+    updateBacklogFilters,
     updateConsolidatedFilters,
     updateOngoingFilters,
     getFiltersForView
@@ -40,8 +40,8 @@ export const TaskView: React.FC<TaskViewProps> = ({ viewType, onAddTaskForTheme 
   const currentFilters = getFiltersForView(viewType);
   const updateCurrentFilters = useMemo(() => {
     switch (viewType) {
-      case 'themes':
-        return updateThemesFilters;
+      case 'backlog':
+        return updateBacklogFilters;
       case 'consolidated':
         return updateConsolidatedFilters;
       case 'ongoing':
@@ -49,7 +49,7 @@ export const TaskView: React.FC<TaskViewProps> = ({ viewType, onAddTaskForTheme 
       default:
         return updateConsolidatedFilters;
     }
-  }, [viewType, updateThemesFilters, updateConsolidatedFilters, updateOngoingFilters]);
+  }, [viewType, updateBacklogFilters, updateConsolidatedFilters, updateOngoingFilters]);
 
   // Type guard to check if current filters have showCompletedTasks
   const hasShowCompletedTasks = useCallback((filters: typeof currentFilters): filters is typeof currentFilters & { showCompletedTasks: boolean } => {
@@ -58,7 +58,7 @@ export const TaskView: React.FC<TaskViewProps> = ({ viewType, onAddTaskForTheme 
 
   // Synchronize "show completed" toggle with status filters
   useEffect(() => {
-    if (viewType === 'themes' && hasShowCompletedTasks(currentFilters)) {
+    if (viewType === 'backlog' && hasShowCompletedTasks(currentFilters)) {
       const statusFilters = currentFilters.filters.status || [];
       const hasDoneFilter = statusFilters.includes('done');
 
@@ -82,7 +82,7 @@ export const TaskView: React.FC<TaskViewProps> = ({ viewType, onAddTaskForTheme 
     }
 
     // Filter out completed tasks in theme view when toggle is OFF
-    if (viewType === 'themes' && hasShowCompletedTasks(currentFilters) && !currentFilters.showCompletedTasks) {
+    if (viewType === 'backlog' && hasShowCompletedTasks(currentFilters) && !currentFilters.showCompletedTasks) {
       filteredTasks = filteredTasks.filter(task => task.status !== 'done');
     }
 
@@ -195,7 +195,7 @@ export const TaskView: React.FC<TaskViewProps> = ({ viewType, onAddTaskForTheme 
 
   // Group tasks by theme for theme view
   const groupedTasks = useMemo(() => {
-    if (viewType !== 'themes') return null;
+    if (viewType !== 'backlog') return null;
 
     const groups = new Map<string, { theme: ReturnType<typeof getTheme>; tasks: Task[] }>();
 
@@ -316,7 +316,7 @@ export const TaskView: React.FC<TaskViewProps> = ({ viewType, onAddTaskForTheme 
         </div>
 
         {/* Show Completed Toggle - Only for theme view, in same line */}
-        {viewType === 'themes' && (
+        {viewType === 'backlog' && (
           <div className="flex items-center gap-2 flex-shrink-0">
             <span className="text-sm font-medium text-gray-700">Show completed</span>
             <label className="relative inline-flex items-center cursor-pointer">
@@ -366,7 +366,7 @@ export const TaskView: React.FC<TaskViewProps> = ({ viewType, onAddTaskForTheme 
         </div>
       ) : (
         <div className="space-y-6">
-          {viewType === 'themes' && groupedTasks ? (
+          {viewType === 'backlog' && groupedTasks ? (
             // Theme-grouped view
             groupedTasks.map(({ theme, tasks: themeTasks }) => (
               <div key={theme?.id || 'no-theme'} className="space-y-4">
@@ -467,7 +467,7 @@ export const TaskView: React.FC<TaskViewProps> = ({ viewType, onAddTaskForTheme 
                 <TaskCard
                   key={task.id}
                   task={task}
-                  showTheme={viewType !== 'themes'}
+                  showTheme={viewType !== 'backlog'}
                   viewType={viewType}
                   onStatusChange={handleStatusChange}
                   onDeleteClick={(taskId, taskName) => setDeleteConfirmation({ taskId, taskName })}

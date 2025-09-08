@@ -118,8 +118,8 @@ function App() {
       description: 'Tasks in progress',
     },
     {
-      id: 'themes' as ViewType,
-      name: 'Theme View',
+      id: 'backlog' as ViewType,
+      name: 'Backlog',
       icon: LayoutList,
       description: 'Tasks organized by theme',
     },

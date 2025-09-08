@@ -412,7 +412,7 @@ export function TaskManagement() {
               />
             </div>
 
-            {/* Status Filter - Only for All Tasks and Theme View */}
+            {/* Status Filter - Only for All Tasks and Backlog */}
             {currentView !== 'ongoing' && (
               <select
                 value={currentView === 'all' ? allTasksFilters.filterBy : themeViewFilters.filterBy}

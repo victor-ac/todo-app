@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import type { SortField, SortDirection, FilterOptions } from '../components/SearchControls';
 
-export type ViewType = 'themes' | 'consolidated' | 'ongoing' | 'management';
+export type ViewType = 'backlog' | 'consolidated' | 'ongoing' | 'management';
 
 // Define filter state types
 type BaseFilters = {
@@ -13,7 +13,7 @@ type BaseFilters = {
   showFilters: boolean;
 };
 
-type ThemeFilters = BaseFilters & {
+type BacklogFilters = BaseFilters & {
   showCompletedTasks: boolean;
 };
 
@@ -23,20 +23,20 @@ type OtherFilters = BaseFilters & {
 
 interface FilterState {
   // Filter states for each view
-  themesFilters: ThemeFilters;
+  backlogFilters: BacklogFilters;
   consolidatedFilters: OtherFilters;
   ongoingFilters: OtherFilters;
 
   // Actions to update filters
-  updateThemesFilters: (updates: Partial<ThemeFilters>) => void;
+  updateBacklogFilters: (updates: Partial<BacklogFilters>) => void;
   updateConsolidatedFilters: (updates: Partial<OtherFilters>) => void;
   updateOngoingFilters: (updates: Partial<OtherFilters>) => void;
 
   // Reset functions
-  resetThemesFiltersToDefault: () => void;
+  resetBacklogFiltersToDefault: () => void;
 
   // Helper to get current filters for a view
-  getFiltersForView: (viewType: ViewType) => BaseFilters | ThemeFilters;
+  getFiltersForView: (viewType: ViewType) => BaseFilters | BacklogFilters;
 }
 
 interface ViewState {
@@ -70,7 +70,7 @@ export const useFilterStore = create<FilterState>()(
   persist(
     (set, get) => ({
       // Initial filter states
-      themesFilters: {
+      backlogFilters: {
         searchQuery: '',
         sortField: 'priority',
         sortDirection: 'desc',
@@ -96,9 +96,9 @@ export const useFilterStore = create<FilterState>()(
       },
 
       // Actions
-      updateThemesFilters: (updates) =>
+      updateBacklogFilters: (updates) =>
         set((state) => ({
-          themesFilters: { ...state.themesFilters, ...updates },
+          backlogFilters: { ...state.backlogFilters, ...updates },
         })),
 
       updateConsolidatedFilters: (updates) =>
@@ -111,12 +111,12 @@ export const useFilterStore = create<FilterState>()(
           ongoingFilters: { ...state.ongoingFilters, ...updates },
         })),
 
-      resetThemesFiltersToDefault: () =>
+      resetBacklogFiltersToDefault: () =>
         set((state) => ({
-          themesFilters: {
-            ...state.themesFilters,
+          backlogFilters: {
+            ...state.backlogFilters,
             filters: {
-              ...state.themesFilters.filters,
+              ...state.backlogFilters.filters,
               status: ['pending', 'blocked', 'postponed']
             }
           },
@@ -125,19 +125,20 @@ export const useFilterStore = create<FilterState>()(
       getFiltersForView: (viewType) => {
         const state = get();
         switch (viewType) {
-          case 'themes':
-            // If no status filters are set for themes view, apply default ones
-            const themesFilters = state.themesFilters;
-            if (!themesFilters.filters.status || themesFilters.filters.status.length === 0) {
+          case 'backlog': {
+            // If no status filters are set for backlog view, apply default ones
+            const backlogFilters = state.backlogFilters;
+            if (!backlogFilters.filters.status || backlogFilters.filters.status.length === 0) {
               return {
-                ...themesFilters,
+                ...backlogFilters,
                 filters: {
-                  ...themesFilters.filters,
+                  ...backlogFilters.filters,
                   status: ['pending', 'blocked', 'postponed']
                 }
               };
             }
-            return themesFilters;
+            return backlogFilters;
+          }
           case 'consolidated':
             return state.consolidatedFilters;
           case 'ongoing':
@@ -156,7 +157,7 @@ export const useFilterStore = create<FilterState>()(
 export const useViewStore = create<ViewState>()(
   persist(
     (set) => ({
-      currentView: 'themes',
+      currentView: 'backlog',
 
       preferences: {
         defaultSortField: 'priority',

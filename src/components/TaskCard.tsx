@@ -16,7 +16,7 @@ const STATUS_CONFIG = {
 interface TaskCardProps {
   task: Task;
   showTheme?: boolean;
-  viewType?: 'themes' | 'consolidated' | 'ongoing';
+  viewType?: 'backlog' | 'consolidated' | 'ongoing';
   onStatusChange: (taskId: string, newStatus: TaskStatus) => void;
   onDeleteClick: (taskId: string, taskName: string) => void;
 }
