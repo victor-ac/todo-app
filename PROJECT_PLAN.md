@@ -47,7 +47,7 @@ A **privacy-first** web application for visualizing and prioritizing tasks organ
    - View tasks grouped by theme
 
 3. **Views**
-   - **Theme View**: Tasks organized by theme
+   - **Backlog**: Tasks organized by theme
    - **Consolidated View**: All tasks across all themes
    - **Ongoing View**: All "in progress" tasks with their themes
 
