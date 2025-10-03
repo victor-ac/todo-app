@@ -58,11 +58,13 @@ export function TaskCard({
               {task.priority.toUpperCase()}
             </span>
 
-            {/* Status badge positioned right after priority */}
-            <div className={`flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium ${statusConfig.bg} ${statusConfig.color} flex-shrink-0`}>
-              <statusConfig.icon className="w-3 h-3" />
-              <span className="capitalize">{task.status}</span>
-            </div>
+            {/* Status badge positioned right after priority - hidden in ongoing view */}
+            {viewType !== 'ongoing' && (
+              <div className={`flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium ${statusConfig.bg} ${statusConfig.color} flex-shrink-0`}>
+                <statusConfig.icon className="w-3 h-3" />
+                <span className="capitalize">{task.status}</span>
+              </div>
+            )}
 
             <h3 className="font-medium text-gray-900 truncate text-sm">{task.name}</h3>
           </div>

@@ -421,17 +421,22 @@ export const TaskView: React.FC<TaskViewProps> = ({ viewType, onAddTaskForTheme 
                 <>
                   {/* In Progress Tasks */}
                   {inProgressTasks.length > 0 && (
-                    <div className="grid gap-3">
-                      {inProgressTasks.map(task => (
-                        <TaskCard
-                          key={task.id}
-                          task={task}
-                          showTheme={true}
-                          viewType={viewType}
-                          onStatusChange={handleStatusChange}
-                          onDeleteClick={(taskId, taskName) => setDeleteConfirmation({ taskId, taskName })}
-                        />
-                      ))}
+                    <div className="space-y-3">
+                      <h2 className="text-lg font-semibold text-blue-600">
+                        In Progress
+                      </h2>
+                      <div className="grid gap-3">
+                        {inProgressTasks.map(task => (
+                          <TaskCard
+                            key={task.id}
+                            task={task}
+                            showTheme={true}
+                            viewType={viewType}
+                            onStatusChange={handleStatusChange}
+                            onDeleteClick={(taskId, taskName) => setDeleteConfirmation({ taskId, taskName })}
+                          />
+                        ))}
+                      </div>
                     </div>
                   )}
 
@@ -444,17 +449,22 @@ export const TaskView: React.FC<TaskViewProps> = ({ viewType, onAddTaskForTheme 
 
                   {/* Next Tasks */}
                   {nextTasks.length > 0 && (
-                    <div className="grid gap-3">
-                      {nextTasks.map(task => (
-                        <TaskCard
-                          key={task.id}
-                          task={task}
-                          showTheme={true}
-                          viewType={viewType}
-                          onStatusChange={handleStatusChange}
-                          onDeleteClick={(taskId, taskName) => setDeleteConfirmation({ taskId, taskName })}
-                        />
-                      ))}
+                    <div className="space-y-3">
+                      <h2 className="text-lg font-semibold text-purple-600">
+                        Next
+                      </h2>
+                      <div className="grid gap-3">
+                        {nextTasks.map(task => (
+                          <TaskCard
+                            key={task.id}
+                            task={task}
+                            showTheme={true}
+                            viewType={viewType}
+                            onStatusChange={handleStatusChange}
+                            onDeleteClick={(taskId, taskName) => setDeleteConfirmation({ taskId, taskName })}
+                          />
+                        ))}
+                      </div>
                     </div>
                   )}
                 </>
