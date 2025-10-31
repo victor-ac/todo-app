@@ -1,11 +1,11 @@
 import React, { useState, useMemo, useCallback, useEffect } from 'react';
-import { Search, XCircle, Plus } from 'lucide-react';
+import { Search, XCircle, Plus, X } from 'lucide-react';
 import { useTaskStore } from '../stores/taskStore';
 import { useThemeStore } from '../stores/themeStore';
 import { useFilterStore } from '../stores/viewStore';
 import { TaskCard } from './TaskCard';
 import { SearchControls, type SortField, type FilterOptions } from './SearchControls';
-import type { Task, TaskStatus } from '../types/data';
+import type { Task, TaskStatus, TaskPriority } from '../types/data';
 
 interface TaskViewProps {
   viewType: 'backlog' | 'consolidated' | 'ongoing';
@@ -35,6 +35,13 @@ export const TaskView: React.FC<TaskViewProps> = ({ viewType, onAddTaskForTheme 
   } = useFilterStore();
 
   const [deleteConfirmation, setDeleteConfirmation] = useState<{ taskId: string; taskName: string } | null>(null);
+
+  // Edit state for ongoing view
+  const [editingTask, setEditingTask] = useState<Task | null>(null);
+  const [editTaskName, setEditTaskName] = useState('');
+  const [editTaskReferences, setEditTaskReferences] = useState('');
+  const [editTaskThemeId, setEditTaskThemeId] = useState('');
+  const [editTaskPriority, setEditTaskPriority] = useState<TaskPriority>('medium');
 
   // Get current filter state and update function based on view type
   const currentFilters = getFiltersForView(viewType);
@@ -68,6 +75,24 @@ export const TaskView: React.FC<TaskViewProps> = ({ viewType, onAddTaskForTheme 
       }
     }
   }, [currentFilters.filters.status, viewType, hasShowCompletedTasks, currentFilters, updateCurrentFilters]);
+
+  // Add keyboard event listeners for closing modals with Escape
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        if (editingTask) {
+          setEditingTask(null);
+        } else if (deleteConfirmation) {
+          setDeleteConfirmation(null);
+        }
+      }
+    };
+
+    if (editingTask || deleteConfirmation) {
+      document.addEventListener('keydown', handleKeyDown);
+      return () => document.removeEventListener('keydown', handleKeyDown);
+    }
+  }, [editingTask, deleteConfirmation]);
 
   // Filter and sort tasks
   const filteredAndSortedTasks = useMemo(() => {
@@ -309,6 +334,36 @@ export const TaskView: React.FC<TaskViewProps> = ({ viewType, onAddTaskForTheme 
     updateTask(taskId, { status: newStatus });
   };
 
+  // Edit handlers
+  const handleEditTask = (task: Task) => {
+    setEditingTask(task);
+    setEditTaskName(task.name);
+    setEditTaskReferences(task.references || '');
+    setEditTaskThemeId(task.themeId);
+    setEditTaskPriority(task.priority);
+  };
+
+  const handleUpdateTask = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingTask || !editTaskName.trim() || !editTaskThemeId) return;
+
+    try {
+      updateTask(editingTask.id, {
+        name: editTaskName.trim(),
+        references: (editTaskReferences || '').trim(),
+        themeId: editTaskThemeId,
+        priority: editTaskPriority,
+      });
+      setEditingTask(null);
+      setEditTaskName('');
+      setEditTaskReferences('');
+      setEditTaskThemeId('');
+      setEditTaskPriority('medium');
+    } catch (error) {
+      console.error('Failed to update task:', error);
+    }
+  };
+
   return (
     <div className="space-y-6">
       {/* Search and Controls */}
@@ -451,6 +506,7 @@ export const TaskView: React.FC<TaskViewProps> = ({ viewType, onAddTaskForTheme 
                             viewType={viewType}
                             onStatusChange={handleStatusChange}
                             onDeleteClick={(taskId, taskName) => setDeleteConfirmation({ taskId, taskName })}
+                            onEditClick={handleEditTask}
                           />
                         ))}
                       </div>
@@ -479,6 +535,7 @@ export const TaskView: React.FC<TaskViewProps> = ({ viewType, onAddTaskForTheme 
                             viewType={viewType}
                             onStatusChange={handleStatusChange}
                             onDeleteClick={(taskId, taskName) => setDeleteConfirmation({ taskId, taskName })}
+                            onEditClick={handleEditTask}
                           />
                         ))}
                       </div>
@@ -544,6 +601,106 @@ export const TaskView: React.FC<TaskViewProps> = ({ viewType, onAddTaskForTheme 
                 </button>
               </div>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* Edit Task Modal */}
+      {editingTask && (
+        <div
+          className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4"
+          onClick={() => setEditingTask(null)}
+        >
+          <div
+            className="bg-white rounded-2xl shadow-xl border border-white/20 p-6 w-full max-w-md"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-xl font-semibold text-gray-900">Edit Task</h3>
+              <button
+                onClick={() => setEditingTask(null)}
+                className="text-gray-400 hover:text-gray-600 transition-colors"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleUpdateTask} className="space-y-4">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Task Name *
+                </label>
+                <input
+                  type="text"
+                  value={editTaskName}
+                  onChange={(e) => setEditTaskName(e.target.value)}
+                  placeholder="Enter task name..."
+                  className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  required
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  References
+                </label>
+                <textarea
+                  value={editTaskReferences}
+                  onChange={(e) => setEditTaskReferences(e.target.value)}
+                  placeholder="Add links and references..."
+                  rows={3}
+                  className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-vertical"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Theme *
+                </label>
+                <select
+                  value={editTaskThemeId}
+                  onChange={(e) => setEditTaskThemeId(e.target.value)}
+                  className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  required
+                >
+                  <option value="">Select a theme...</option>
+                  {themes.map((theme) => (
+                    <option key={theme.id} value={theme.id}>
+                      {theme.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Priority
+                </label>
+                <select
+                  value={editTaskPriority}
+                  onChange={(e) => setEditTaskPriority(e.target.value as TaskPriority)}
+                  className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                >
+                  <option value="top">Top</option>
+                  <option value="high">High</option>
+                  <option value="medium">Medium</option>
+                  <option value="low">Low</option>
+                </select>
+              </div>
+
+              <div className="flex gap-3 pt-4">
+                <button
+                  type="button"
+                  onClick={() => setEditingTask(null)}
+                  className="flex-1 px-4 py-2 border border-gray-200 text-gray-600 rounded-lg hover:bg-gray-50 transition-colors"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="flex-1 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+                >
+                  Update Task
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}

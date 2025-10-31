@@ -1,4 +1,4 @@
-import { Calendar, Clock, Eye, AlertTriangle, CheckCircle2 } from 'lucide-react';
+import { Calendar, Clock, Eye, AlertTriangle, CheckCircle2, Edit2 } from 'lucide-react';
 import { useThemeStore } from '../stores/themeStore';
 import type { Task, TaskStatus, TaskPriority } from '../types/data';
 import { formatTextWithLinks, getPrimaryNotesIcon } from '../utils/textUtils';
@@ -19,6 +19,7 @@ interface TaskCardProps {
   viewType?: 'backlog' | 'consolidated' | 'ongoing';
   onStatusChange: (taskId: string, newStatus: TaskStatus) => void;
   onDeleteClick: (taskId: string, taskName: string) => void;
+  onEditClick?: (task: Task) => void;
 }
 
 export function TaskCard({
@@ -26,7 +27,8 @@ export function TaskCard({
   showTheme = true,
   viewType = 'consolidated',
   onStatusChange,
-  onDeleteClick
+  onDeleteClick,
+  onEditClick
 }: TaskCardProps) {
   const { getTheme } = useThemeStore();
   const theme = getTheme(task.themeId);
@@ -111,6 +113,23 @@ export function TaskCard({
               <option value="done">Done</option>
             </select>
           </div>
+
+          {/* Edit button - only show in ongoing view */}
+          {viewType === 'ongoing' && onEditClick && (
+            <div className="relative z-10">
+              <button
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onEditClick(task);
+                }}
+                onMouseDown={(e) => e.stopPropagation()}
+                className="text-gray-400 hover:text-gray-600 p-1 rounded hover:bg-gray-50 transition-colors relative z-20"
+                title="Edit task"
+              >
+                <Edit2 className="w-4 h-4" />
+              </button>
+            </div>
+          )}
 
           {/* Only show delete button if not in ongoing view */}
           {viewType !== 'ongoing' && (
