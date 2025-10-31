@@ -109,7 +109,9 @@ export const TaskView: React.FC<TaskViewProps> = ({ viewType, onAddTaskForTheme 
       const sortTasksByField = (tasks: Task[]) => {
         return [...tasks].sort((a, b) => {
           let aValue: string | number, bValue: string | number;
+          let aSecondary: string | number | undefined, bSecondary: string | number | undefined;
 
+          // Primary sort field
           switch (currentFilters.sortField) {
             case 'name':
               aValue = a.name.toLowerCase();
@@ -134,13 +136,28 @@ export const TaskView: React.FC<TaskViewProps> = ({ viewType, onAddTaskForTheme 
             case 'theme':
               aValue = getTheme(a.themeId)?.name.toLowerCase() || '';
               bValue = getTheme(b.themeId)?.name.toLowerCase() || '';
+              // Secondary sort by priority when sorting by theme
+              aSecondary = PRIORITY_ORDER[a.priority];
+              bSecondary = PRIORITY_ORDER[b.priority];
               break;
             default:
-              return 0;
+              aValue = 0;
+              bValue = 0;
           }
 
-          if (aValue < bValue) return currentFilters.sortDirection === 'asc' ? -1 : 1;
-          if (aValue > bValue) return currentFilters.sortDirection === 'asc' ? 1 : -1;
+          // Compare primary values
+          const primaryComparison = aValue < bValue ? -1 : aValue > bValue ? 1 : 0;
+
+          if (primaryComparison !== 0) {
+            return currentFilters.sortDirection === 'asc' ? primaryComparison : -primaryComparison;
+          }
+
+          // If primary values are equal and we have secondary sort (theme), compare secondary values
+          if (currentFilters.sortField === 'theme' && aSecondary !== undefined && bSecondary !== undefined) {
+            const secondaryComparison = aSecondary < bSecondary ? -1 : aSecondary > bSecondary ? 1 : 0;
+            return -secondaryComparison; // Invert to get high to low priority ordering
+          }
+
           return 0;
         });
       };
@@ -311,7 +328,7 @@ export const TaskView: React.FC<TaskViewProps> = ({ viewType, onAddTaskForTheme 
             onToggleFilters={() => updateCurrentFilters({ showFilters: !currentFilters.showFilters })}
             themes={themes}
             isSimplified={viewType === 'ongoing'}
-            availableSortFields={viewType === 'ongoing' ? ['priority'] : ['priority', 'status', 'name', 'theme', 'updatedAt', 'createdAt']}
+            availableSortFields={viewType === 'ongoing' ? ['priority', 'theme'] : ['priority', 'status', 'name', 'theme', 'updatedAt', 'createdAt']}
           />
         </div>
 
