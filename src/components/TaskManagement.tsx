@@ -74,6 +74,11 @@ export function TaskManagement() {
   const [editThemeColor, setEditThemeColor] = useState('');
   const [deleteConfirmation, setDeleteConfirmation] = useState<{ taskId: string; taskName: string } | null>(null);
 
+  // New theme creation state
+  const [showCreateThemeDialog, setShowCreateThemeDialog] = useState(false);
+  const [newThemeName, setNewThemeName] = useState('');
+  const [newThemeColor, setNewThemeColor] = useState('#3B82F6');
+
   // Add keyboard event listeners for closing modals with Escape
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -252,6 +257,24 @@ export function TaskManagement() {
     }
   };
 
+  const handleCreateTheme = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newThemeName.trim() || !newThemeColor) return;
+
+    try {
+      const { createTheme } = useThemeStore.getState();
+      createTheme({
+        name: newThemeName.trim(),
+        color: newThemeColor,
+      });
+      setShowCreateThemeDialog(false);
+      setNewThemeName('');
+      setNewThemeColor('#3B82F6');
+    } catch (error) {
+      console.error('Failed to create theme:', error);
+    }
+  };
+
   const renderTaskCard = (task: Task) => {
     const theme = themes.find(t => t.id === task.themeId);
     const StatusIcon = STATUS_CONFIG[task.status].icon;
@@ -375,13 +398,22 @@ export function TaskManagement() {
           </button>
         </div>
 
-        <button
-          onClick={() => openCreateTaskDialog()}
-          className="flex items-center gap-2 px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors font-medium"
-        >
-          <Plus className="w-4 h-4" />
-          New Task
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            onClick={() => openCreateTaskDialog()}
+            className="flex items-center gap-2 px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors font-medium"
+          >
+            <Plus className="w-4 h-4" />
+            New Task
+          </button>
+          <button
+            onClick={() => setShowCreateThemeDialog(true)}
+            className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium"
+          >
+            <Plus className="w-4 h-4" />
+            New Theme
+          </button>
+        </div>
       </div>
 
       {/* Filters and Search (for task views) */}
@@ -971,6 +1003,83 @@ export function TaskManagement() {
                 </button>
               </div>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* Create Theme Modal */}
+      {showCreateThemeDialog && (
+        <div
+          className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4"
+          onClick={() => setShowCreateThemeDialog(false)}
+        >
+          <div
+            className="bg-white rounded-2xl shadow-xl border border-white/20 p-6 w-full max-w-md"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-xl font-semibold text-gray-900">Create New Theme</h3>
+              <button
+                onClick={() => setShowCreateThemeDialog(false)}
+                className="text-gray-400 hover:text-gray-600 transition-colors"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleCreateTheme} className="space-y-4">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Theme Name *
+                </label>
+                <input
+                  type="text"
+                  value={newThemeName}
+                  onChange={(e) => setNewThemeName(e.target.value)}
+                  placeholder="Enter theme name..."
+                  className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  required
+                  autoFocus
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Color *
+                </label>
+                <div className="flex gap-2 items-center">
+                  <input
+                    type="color"
+                    value={newThemeColor}
+                    onChange={(e) => setNewThemeColor(e.target.value)}
+                    className="w-12 h-10 border border-gray-200 rounded-lg cursor-pointer"
+                  />
+                  <input
+                    type="text"
+                    value={newThemeColor}
+                    onChange={(e) => setNewThemeColor(e.target.value)}
+                    placeholder="#3B82F6"
+                    className="flex-1 px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    pattern="^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$"
+                  />
+                </div>
+              </div>
+
+              <div className="flex gap-3 pt-4">
+                <button
+                  type="button"
+                  onClick={() => setShowCreateThemeDialog(false)}
+                  className="flex-1 px-4 py-2 border border-gray-200 text-gray-600 rounded-lg hover:bg-gray-50 transition-colors"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="flex-1 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+                >
+                  Create Theme
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}
