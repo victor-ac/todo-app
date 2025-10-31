@@ -169,11 +169,6 @@ function App() {
         <div className="bg-white/90 backdrop-blur-sm rounded-2xl rounded-tl-none shadow-xl border border-white/20 border-t-0 p-8 min-h-[600px]">
           {currentView === 'management' ? (
             <div className="space-y-8">
-              <div className="text-center mb-8">
-                <h2 className="text-2xl font-bold text-gray-900 mb-2">Theme & Task Management</h2>
-                <p className="text-gray-600">Create and organize your themes and tasks</p>
-              </div>
-
               <TaskManagement />
             </div>
           ) : (
