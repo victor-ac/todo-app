@@ -929,21 +929,55 @@ export function TaskManagement() {
                 <label className="block text-sm font-medium text-gray-700 mb-2">
                   Color *
                 </label>
-                <div className="flex gap-2 items-center">
+
+                <div className="flex items-center gap-2">
+                  {/* Color picker */}
                   <input
                     type="color"
-                    value={editThemeColor}
-                    onChange={(e) => setEditThemeColor(e.target.value)}
-                    className="w-12 h-10 border border-gray-200 rounded-lg cursor-pointer"
+                    value={newThemeColor}
+                    onChange={(e) => setNewThemeColor(e.target.value)}
+                    className="w-7 h-7 border border-gray-200 rounded-md cursor-pointer flex-shrink-0"
                   />
+
+                  {/* Hex input */}
                   <input
                     type="text"
-                    value={editThemeColor}
-                    onChange={(e) => setEditThemeColor(e.target.value)}
+                    value={newThemeColor}
+                    onChange={(e) => setNewThemeColor(e.target.value)}
                     placeholder="#3B82F6"
-                    className="flex-1 px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    className="w-20 px-2 py-1.5 border border-gray-200 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm flex-shrink-0"
                     pattern="^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$"
                   />
+
+                  {/* Suggested Colors */}
+                  {(() => {
+                    const usedColors = themes.map(theme => theme.color.toLowerCase());
+                    const allColors = [
+                      '#3B82F6', '#10B981', '#F59E0B', '#EF4444', '#8B5CF6', '#F97316',
+                      '#06B6D4', '#84CC16', '#EC4899', '#6B7280', '#1F2937', '#7C3AED',
+                      '#DC2626', '#059669', '#D97706', '#7C2D12', '#BE185D', '#4338CA',
+                      '#065F46', '#92400E', '#5B21B6', '#B45309', '#9333EA', '#0F766E'
+                    ];
+                    const availableColors = allColors.filter(color => !usedColors.includes(color.toLowerCase()));
+                    const suggestedColors = availableColors.slice(0, 6);
+
+                    return suggestedColors.length > 0 && (
+                      <div className="flex gap-1">
+                        {suggestedColors.map((color) => (
+                          <button
+                            key={color}
+                            type="button"
+                            onClick={() => setNewThemeColor(color)}
+                            className={`w-7 h-7 rounded-md border-2 transition-all hover:scale-110 flex-shrink-0 ${
+                              newThemeColor === color ? 'border-gray-900 scale-110' : 'border-gray-200'
+                            }`}
+                            style={{ backgroundColor: color }}
+                            title={color}
+                          />
+                        ))}
+                      </div>
+                    );
+                  })()}
                 </div>
               </div>
 
@@ -1042,25 +1076,60 @@ export function TaskManagement() {
                   autoFocus
                 />
               </div>
+
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">
                   Color *
                 </label>
-                <div className="flex gap-2 items-center">
+
+                <div className="flex items-center gap-2">
+                  {/* Color picker */}
                   <input
                     type="color"
                     value={newThemeColor}
                     onChange={(e) => setNewThemeColor(e.target.value)}
-                    className="w-12 h-10 border border-gray-200 rounded-lg cursor-pointer"
+                    className="w-7 h-7 border border-gray-200 rounded-md cursor-pointer flex-shrink-0"
                   />
+
+                  {/* Hex input */}
                   <input
                     type="text"
                     value={newThemeColor}
                     onChange={(e) => setNewThemeColor(e.target.value)}
                     placeholder="#3B82F6"
-                    className="flex-1 px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    className="w-20 px-2 py-1.5 border border-gray-200 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm flex-shrink-0"
                     pattern="^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$"
                   />
+
+                  {/* Suggested Colors */}
+                  {(() => {
+                    const usedColors = themes.map(theme => theme.color.toLowerCase());
+                    const allColors = [
+                      '#3B82F6', '#10B981', '#F59E0B', '#EF4444', '#8B5CF6', '#F97316',
+                      '#06B6D4', '#84CC16', '#EC4899', '#6B7280', '#1F2937', '#7C3AED',
+                      '#DC2626', '#059669', '#D97706', '#7C2D12', '#BE185D', '#4338CA',
+                      '#065F46', '#92400E', '#5B21B6', '#B45309', '#9333EA', '#0F766E'
+                    ];
+                    const availableColors = allColors.filter(color => !usedColors.includes(color.toLowerCase()));
+                    const suggestedColors = availableColors.slice(0, 6);
+
+                    return suggestedColors.length > 0 && (
+                      <div className="flex gap-1">
+                        {suggestedColors.map((color) => (
+                          <button
+                            key={color}
+                            type="button"
+                            onClick={() => setNewThemeColor(color)}
+                            className={`w-7 h-7 rounded-md border-2 transition-all hover:scale-110 flex-shrink-0 ${
+                              newThemeColor === color ? 'border-gray-900 scale-110' : 'border-gray-200'
+                            }`}
+                            style={{ backgroundColor: color }}
+                            title={color}
+                          />
+                        ))}
+                      </div>
+                    );
+                  })()}
                 </div>
               </div>
 
