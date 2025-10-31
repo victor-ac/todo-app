@@ -34,19 +34,33 @@ export function TaskCard({
   const theme = getTheme(task.themeId);
   const statusConfig = STATUS_CONFIG[task.status];
 
-  // Priority badge styles with consistent width
-  const getPriorityBadgeStyle = (priority: TaskPriority) => {
+  const getPriorityTextStyle = (priority: TaskPriority) => {
     switch (priority) {
       case 'top':
-        return 'bg-red-100 text-red-800 border-red-200';
+        return 'text-red-700'; // Darker red for better distinction from high
       case 'high':
-        return 'bg-orange-100 text-orange-800 border-orange-200';
+        return 'text-orange-500'; // More distinct orange
       case 'medium':
-        return 'bg-blue-100 text-blue-800 border-blue-200';
+        return 'text-blue-600'; // Always blue, regardless of view
       case 'low':
-        return 'bg-gray-100 text-gray-600 border-gray-200';
+        return 'text-gray-500';
       default:
-        return 'bg-gray-100 text-gray-600 border-gray-200';
+        return 'text-gray-500';
+    }
+  };
+
+  const getPriorityDisplay = (priority: TaskPriority) => {
+    switch (priority) {
+      case 'top':
+        return 'Top';
+      case 'high':
+        return 'High';
+      case 'medium':
+        return 'Medium';
+      case 'low':
+        return 'Low';
+      default:
+        return 'Low';
     }
   };
 
@@ -55,12 +69,27 @@ export function TaskCard({
       <div className="flex items-start justify-between">
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 mb-1">
-            {/* Priority badge with fixed width for alignment */}
-            <span className={`inline-flex items-center justify-center px-2 py-0.5 rounded text-xs font-medium border ${getPriorityBadgeStyle(task.priority)} flex-shrink-0 min-w-[3.5rem]`}>
-              {task.priority.toUpperCase()}
+            {/* Priority indicator - subtle text-only approach, now first */}
+            <span className={`text-xs ${viewType === 'ongoing' ? 'font-normal' : 'font-medium'} flex-shrink-0 ${getPriorityTextStyle(task.priority)}`}>
+              {getPriorityDisplay(task.priority)}
             </span>
 
-            {/* Status badge positioned right after priority - hidden in ongoing view */}
+            {/* Theme pill - now second */}
+            {showTheme && theme && (
+              <div className={`flex items-center gap-1.5 px-2 py-1 rounded-full border flex-shrink-0 ${
+                viewType === 'ongoing'
+                  ? 'text-xs font-medium text-gray-800 border-gray-300'
+                  : 'text-xs text-gray-600 border-gray-200'
+              }`} style={{ backgroundColor: `${theme.color}20` }}>
+                <div
+                  className={`${viewType === 'ongoing' ? 'w-2 h-2' : 'w-1.5 h-1.5'} rounded-full`}
+                  style={{ backgroundColor: theme.color }}
+                />
+                <span>{theme.name}</span>
+              </div>
+            )}
+
+            {/* Status badge positioned after theme - hidden in ongoing view */}
             {viewType !== 'ongoing' && (
               <div className={`flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium ${statusConfig.bg} ${statusConfig.color} flex-shrink-0`}>
                 <statusConfig.icon className="w-3 h-3" />
@@ -70,17 +99,6 @@ export function TaskCard({
 
             <h3 className="font-medium text-gray-900 truncate text-sm">{task.name}</h3>
           </div>
-
-          {/* Theme info */}
-          {showTheme && theme && (
-            <div className="flex items-center gap-1.5 text-xs text-gray-500">
-              <div
-                className="w-2.5 h-2.5 rounded-full border border-gray-300"
-                style={{ backgroundColor: theme.color }}
-              />
-              <span>{theme.name}</span>
-            </div>
-          )}
         </div>
 
         <div className="flex items-center gap-2 ml-3 flex-shrink-0">
