@@ -65,27 +65,27 @@ export function TaskCard({
   };
 
   return (
-    <div className="bg-white/80 backdrop-blur-sm border border-gray-200 rounded-lg p-3 shadow-sm hover:shadow-md transition-shadow">
-      <div className="flex items-start justify-between">
+    <div className="bg-white/80 backdrop-blur-sm border border-gray-200 rounded-lg p-3 shadow-sm hover:shadow-md transition-shadow w-full max-w-full overflow-hidden">
+      <div className="flex items-start justify-between min-w-0">
         <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-2 mb-1">
+          <div className="flex items-center gap-2 mb-1 min-w-0">
             {/* Priority indicator - subtle text-only approach, now first */}
             <span className={`text-xs ${viewType === 'ongoing' ? 'font-normal' : 'font-medium'} flex-shrink-0 ${getPriorityTextStyle(task.priority)}`}>
               {getPriorityDisplay(task.priority)}
             </span>
 
-            {/* Theme pill - now second */}
+            {/* Theme pill - now second, with max width to prevent overflow */}
             {showTheme && theme && (
-              <div className={`flex items-center gap-1.5 px-2 py-1 rounded-full border flex-shrink-0 ${
+              <div className={`flex items-center gap-1.5 px-2 py-1 rounded-full border flex-shrink-0 max-w-[120px] ${
                 viewType === 'ongoing'
                   ? 'text-xs font-medium text-gray-800 border-gray-300'
                   : 'text-xs text-gray-600 border-gray-200'
               }`} style={{ backgroundColor: `${theme.color}20` }}>
                 <div
-                  className={`${viewType === 'ongoing' ? 'w-2 h-2' : 'w-1.5 h-1.5'} rounded-full`}
+                  className={`${viewType === 'ongoing' ? 'w-2 h-2' : 'w-1.5 h-1.5'} rounded-full flex-shrink-0`}
                   style={{ backgroundColor: theme.color }}
                 />
-                <span>{theme.name}</span>
+                <span className="truncate">{theme.name}</span>
               </div>
             )}
 
@@ -97,14 +97,14 @@ export function TaskCard({
               </div>
             )}
 
-            <h3 className="font-medium text-gray-900 truncate text-sm">{task.name}</h3>
+            <h3 className="font-medium text-gray-900 truncate text-sm min-w-0 flex-1">{task.name}</h3>
           </div>
         </div>
 
-        <div className="flex items-center gap-2 ml-3 flex-shrink-0">
+        <div className="flex items-center gap-2 ml-3 flex-shrink-0 max-w-[280px]">
           {/* References with link formatting - positioned before status dropdown */}
           {task.references && (
-            <div className="flex items-center gap-1 px-2 py-1 bg-gray-50 rounded text-xs text-gray-700 border border-gray-200 max-w-xs">
+            <div className="flex items-center gap-1 px-2 py-1 bg-gray-50 rounded text-xs text-gray-700 border border-gray-200 max-w-[120px] flex-shrink-0">
               {(() => {
                 const IconComponent = getPrimaryNotesIcon(task.references);
                 return <IconComponent className="w-3 h-3 text-gray-400 flex-shrink-0" />;
@@ -114,14 +114,13 @@ export function TaskCard({
           )}
 
           {/* Status dropdown */}
-          <div className="relative z-10">
+          <div className="relative z-10 flex-shrink-0">
             <select
               value={task.status}
               onChange={(e) => onStatusChange(task.id, e.target.value as TaskStatus)}
               onMouseDown={(e) => e.stopPropagation()}
               onFocus={(e) => e.stopPropagation()}
-              className="text-xs border border-gray-200 rounded px-2 py-1 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 relative z-20 cursor-pointer"
-              style={{ minWidth: '110px' }}
+              className="text-xs border border-gray-200 rounded px-2 py-1 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 relative z-20 cursor-pointer w-[110px]"
             >
               <option value="pending">Pending</option>
               <option value="in progress">In Progress</option>
@@ -134,7 +133,7 @@ export function TaskCard({
 
           {/* Edit button - only show in ongoing view */}
           {viewType === 'ongoing' && onEditClick && (
-            <div className="relative z-10">
+            <div className="relative z-10 flex-shrink-0">
               <button
                 onClick={(e) => {
                   e.stopPropagation();
@@ -151,7 +150,7 @@ export function TaskCard({
 
           {/* Only show delete button if not in ongoing view */}
           {viewType !== 'ongoing' && (
-            <div className="relative z-10">
+            <div className="relative z-10 flex-shrink-0">
               <button
                 onClick={(e) => {
                   e.stopPropagation();
