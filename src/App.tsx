@@ -175,43 +175,6 @@ function App() {
               </div>
 
               <TaskManagement />
-
-              {/* Quick Theme Creation */}
-              <div className="bg-white/80 backdrop-blur-sm rounded-2xl shadow-xl border border-white/20 p-6">
-                <h3 className="text-xl font-semibold text-gray-900 mb-4">Quick Theme Creation</h3>
-                <form onSubmit={handleCreateTheme} className="flex flex-col sm:flex-row gap-4">
-                  <div className="flex-1">
-                    <input
-                      type="text"
-                      value={newThemeName}
-                      onChange={(e) => setNewThemeName(e.target.value)}
-                      placeholder="Enter theme name..."
-                      className="w-full px-4 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                      required
-                    />
-                  </div>
-                  <div className="flex gap-2">
-                    {THEME_COLORS.slice(0, 6).map((color) => (
-                      <button
-                        key={color}
-                        type="button"
-                        onClick={() => setSelectedColor(color)}
-                        className={`w-8 h-8 rounded-lg border-2 transition-all ${
-                          selectedColor === color ? 'border-gray-900 scale-110' : 'border-gray-200'
-                        }`}
-                        style={{ backgroundColor: color }}
-                      />
-                    ))}
-                  </div>
-                  <button
-                    type="submit"
-                    className="flex items-center gap-2 px-6 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors"
-                  >
-                    <Plus className="w-4 h-4" />
-                    Create Theme
-                  </button>
-                </form>
-              </div>
             </div>
           ) : (
             <TaskView
