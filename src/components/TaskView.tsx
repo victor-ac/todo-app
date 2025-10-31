@@ -311,7 +311,7 @@ export const TaskView: React.FC<TaskViewProps> = ({ viewType, onAddTaskForTheme 
             onToggleFilters={() => updateCurrentFilters({ showFilters: !currentFilters.showFilters })}
             themes={themes}
             isSimplified={viewType === 'ongoing'}
-            availableSortFields={viewType === 'ongoing' ? ['priority', 'status'] : ['priority', 'status', 'name', 'theme', 'updatedAt', 'createdAt']}
+            availableSortFields={viewType === 'ongoing' ? ['priority'] : ['priority', 'status', 'name', 'theme', 'updatedAt', 'createdAt']}
           />
         </div>
 
