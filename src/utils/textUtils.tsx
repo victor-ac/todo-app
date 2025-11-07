@@ -249,3 +249,41 @@ export const formatTextWithLinks = (text: string): React.ReactNode => {
     return part;
   });
 };
+
+// Utility function to extract individual URLs with their display names
+export const parseUrlsWithNames = (text: string): Array<{ url: string; displayName: string; icon: any }> => {
+  if (!text) return [];
+
+  const urlRegex = /(https?:\/\/[^\s]+)/g;
+  const urls = text.match(urlRegex);
+
+  if (!urls || urls.length === 0) {
+    return [];
+  }
+
+  // Count occurrences of each link type
+  const typeCounts: { [key: string]: number } = {};
+  urls.forEach(url => {
+    const linkName = getLinkName(url, 0);
+    typeCounts[linkName] = (typeCounts[linkName] || 0) + 1;
+  });
+
+  // Generate formatted links with numbering if needed
+  const typeCounters: { [key: string]: number } = {};
+
+  return urls.map(url => {
+    const baseName = getLinkName(url, 0);
+    typeCounters[baseName] = (typeCounters[baseName] || 0) + 1;
+
+    // Add numbering only if there are multiple links of the same type
+    const displayName = typeCounts[baseName] > 1
+      ? `${baseName} ${typeCounters[baseName]}`
+      : baseName;
+
+    return {
+      url,
+      displayName,
+      icon: getLinkIcon(url)
+    };
+  });
+};

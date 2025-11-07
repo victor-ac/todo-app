@@ -1,7 +1,7 @@
 import { Calendar, Clock, Eye, AlertTriangle, CheckCircle2, Edit2 } from 'lucide-react';
 import { useThemeStore } from '../stores/themeStore';
 import type { Task, TaskStatus, TaskPriority } from '../types/data';
-import { formatTextWithLinks, getPrimaryNotesIcon } from '../utils/textUtils';
+import { parseUrlsWithNames } from '../utils/textUtils';
 
 // Status badge configuration
 const STATUS_CONFIG = {
@@ -101,17 +101,25 @@ export function TaskCard({
           </div>
         </div>
 
-        <div className="flex items-center gap-2 ml-3 flex-shrink-0 max-w-[280px]">
-          {/* References with link formatting - positioned before status dropdown */}
-          {task.references && (
-            <div className="flex items-center gap-1 px-2 py-1 bg-gray-50 rounded text-xs text-gray-700 border border-gray-200 max-w-[120px] flex-shrink-0">
-              {(() => {
-                const IconComponent = getPrimaryNotesIcon(task.references);
-                return <IconComponent className="w-3 h-3 text-gray-400 flex-shrink-0" />;
-              })()}
-              <div className="truncate">{formatTextWithLinks(task.references)}</div>
-            </div>
-          )}
+        <div className="flex items-center gap-2 ml-3 flex-shrink-0">
+          {/* References with link formatting - now rendering individual pills */}
+          {task.references && parseUrlsWithNames(task.references).map((link, index) => {
+            const IconComponent = link.icon;
+            return (
+              <a
+                key={index}
+                href={link.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={(e) => e.stopPropagation()}
+                title={link.url}
+                className="flex items-center gap-1 px-2 py-1 bg-gray-50 rounded text-xs text-gray-700 border border-gray-200 hover:bg-gray-100 transition-colors flex-shrink-0"
+              >
+                <IconComponent className="w-3 h-3 text-gray-400 flex-shrink-0" />
+                <span className="whitespace-nowrap">{link.displayName}</span>
+              </a>
+            );
+          })}
 
           {/* Status dropdown */}
           <div className="relative z-10 flex-shrink-0">
