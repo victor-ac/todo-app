@@ -18,7 +18,6 @@ import {
 import { useThemeStore } from '../stores/themeStore';
 import { useTaskStore } from '../stores/taskStore';
 import { useViewStore } from '../stores/viewStore';
-import { NewTaskDialog } from './NewTaskDialog';
 import type { TaskStatus, TaskPriority, Task, Theme } from '../types/data';
 
 type ViewType = 'all' | 'by-theme' | 'ongoing' | 'analytics';
@@ -784,15 +783,6 @@ export function TaskManagement() {
             </div>
           </div>
         </div>
-      )}
-
-      {/* Create Task Modal */}
-      {showCreateTaskDialog && (
-        <NewTaskDialog
-          isOpen={showCreateTaskDialog}
-          onClose={closeCreateTaskDialog}
-          preselectedThemeId={preselectedThemeId}
-        />
       )}
 
       {/* Edit Task Modal */}
