@@ -1,9 +1,17 @@
 import React from 'react';
-import { ExternalLink, FileText, Github, Globe, Video, Image, File, Code, BookOpen, FileSpreadsheet, Presentation, Slack } from 'lucide-react';
+import { ExternalLink, FileText, Github, Globe, Video, Image, File, Code, BookOpen, FileSpreadsheet, Presentation, Slack, TicketCheck } from 'lucide-react';
 
 // Function to get appropriate icon based on URL
 export const getLinkIcon = (url: string) => {
   const urlLower = url.toLowerCase();
+
+  // LinkedIn Atlassian (JIRA and Wiki)
+  if (urlLower.includes('linkedin.atlassian.net/browse')) {
+    return TicketCheck; // JIRA ticket
+  }
+  if (urlLower.includes('linkedin.atlassian.net/wiki')) {
+    return BookOpen; // Wiki
+  }
 
   // Google Office Suite
   if (urlLower.includes('docs.google.com/document')) {
@@ -72,6 +80,20 @@ export const getLinkIcon = (url: string) => {
 // Function to get meaningful name based on URL
 const getLinkName = (url: string, linkCounter: number) => {
   const urlLower = url.toLowerCase();
+
+  // LinkedIn Atlassian JIRA - extract ticket ID from URL
+  if (urlLower.includes('linkedin.atlassian.net/browse/')) {
+    const match = url.match(/\/browse\/([A-Z]+-\d+)/i);
+    if (match && match[1]) {
+      return match[1].toUpperCase();
+    }
+    return 'JIRA';
+  }
+
+  // LinkedIn Atlassian Wiki
+  if (urlLower.includes('linkedin.atlassian.net/wiki')) {
+    return 'Wiki';
+  }
 
   // Google Office Suite
   if (urlLower.includes('docs.google.com/document')) {
