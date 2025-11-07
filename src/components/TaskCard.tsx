@@ -1,4 +1,4 @@
-import { Calendar, Clock, Eye, AlertTriangle, CheckCircle2, Edit2 } from 'lucide-react';
+import { Calendar, Clock, Eye, AlertTriangle, CheckCircle2, Edit2, Trash2 } from 'lucide-react';
 import { useThemeStore } from '../stores/themeStore';
 import type { Task, TaskStatus, TaskPriority } from '../types/data';
 import { parseUrlsWithNames } from '../utils/textUtils';
@@ -165,9 +165,10 @@ export function TaskCard({
                   onDeleteClick(task.id, task.name);
                 }}
                 onMouseDown={(e) => e.stopPropagation()}
-                className="text-red-500 hover:text-red-700 text-xs font-medium px-2 py-1 rounded hover:bg-red-50 transition-colors relative z-20"
+                className="text-red-500 hover:text-red-700 p-1 rounded hover:bg-red-50 transition-colors relative z-20"
+                title="Delete task"
               >
-                Delete
+                <Trash2 className="w-4 h-4" />
               </button>
             </div>
           )}

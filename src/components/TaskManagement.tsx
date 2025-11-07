@@ -12,7 +12,8 @@ import {
   Grid3X3,
   Layers,
   Edit2,
-  X
+  X,
+  Trash2
 } from 'lucide-react';
 import { useThemeStore } from '../stores/themeStore';
 import { useTaskStore } from '../stores/taskStore';
@@ -337,8 +338,9 @@ export function TaskManagement() {
             </button>
             <button
               onClick={() => setDeleteConfirmation({ taskId: task.id, taskName: task.name })}
-              className="text-red-600 hover:text-red-700 text-xs px-2 py-1 rounded hover:bg-red-50 transition-colors"
+              className="flex items-center gap-1 text-red-600 hover:text-red-700 text-xs px-2 py-1 rounded hover:bg-red-50 transition-colors"
             >
+              <Trash2 className="w-3 h-3" />
               Delete
             </button>
           </div>
