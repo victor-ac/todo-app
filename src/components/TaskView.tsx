@@ -478,6 +478,7 @@ export const TaskView: React.FC<TaskViewProps> = ({ viewType, onAddTaskForTheme 
                       viewType={viewType}
                       onStatusChange={handleStatusChange}
                       onDeleteClick={(taskId, taskName) => setDeleteConfirmation({ taskId, taskName })}
+                      onEditClick={handleEditTask}
                     />
                   ))}
                 </div>

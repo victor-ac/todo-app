@@ -139,8 +139,8 @@ export function TaskCard({
             </select>
           </div>
 
-          {/* Edit button - only show in ongoing view */}
-          {viewType === 'ongoing' && onEditClick && (
+          {/* Edit button - show when onEditClick is provided */}
+          {onEditClick && (
             <div className="relative z-10 flex-shrink-0">
               <button
                 onClick={(e) => {
@@ -156,8 +156,8 @@ export function TaskCard({
             </div>
           )}
 
-          {/* Only show delete button if not in ongoing view */}
-          {viewType !== 'ongoing' && (
+          {/* Delete button - show in backlog and consolidated views */}
+          {(viewType === 'backlog' || viewType === 'consolidated') && (
             <div className="relative z-10 flex-shrink-0">
               <button
                 onClick={(e) => {
