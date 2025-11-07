@@ -90,17 +90,19 @@ export function TaskManagement() {
           setEditingTask(null);
         } else if (editingTheme) {
           setEditingTheme(null);
+        } else if (showCreateThemeDialog) {
+          setShowCreateThemeDialog(false);
         } else if (deleteConfirmation) {
           setDeleteConfirmation(null);
         }
       }
     };
 
-    if (showCreateTaskDialog || editingTask || editingTheme || deleteConfirmation) {
+    if (showCreateTaskDialog || editingTask || editingTheme || showCreateThemeDialog || deleteConfirmation) {
       document.addEventListener('keydown', handleKeyDown);
       return () => document.removeEventListener('keydown', handleKeyDown);
     }
-  }, [showCreateTaskDialog, editingTask, editingTheme, deleteConfirmation, closeCreateTaskDialog]);
+  }, [showCreateTaskDialog, editingTask, editingTheme, showCreateThemeDialog, deleteConfirmation, closeCreateTaskDialog]);
 
   // Filter and sort tasks
   const filteredAndSortedTasks = useMemo(() => {
