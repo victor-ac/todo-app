@@ -7,26 +7,36 @@ interface NewThemeDialogProps {
   isOpen: boolean;
   onClose: () => void;
   onSuccess?: () => void;
+  editingThemeId?: string | null;
 }
 
 export const NewThemeDialog: React.FC<NewThemeDialogProps> = ({
   isOpen,
   onClose,
-  onSuccess
+  onSuccess,
+  editingThemeId
 }) => {
-  const { themes, createTheme } = useThemeStore();
+  const { themes, createTheme, updateTheme } = useThemeStore();
 
   // Theme form state
-  const [newThemeName, setNewThemeName] = useState('');
-  const [newThemeColor, setNewThemeColor] = useState('#3B82F6');
+  const [themeName, setThemeName] = useState('');
+  const [themeColor, setThemeColor] = useState('#3B82F6');
+
+  const isEditing = !!editingThemeId;
+  const editingTheme = isEditing ? themes.find(t => t.id === editingThemeId) : null;
 
   // Reset form when dialog opens
   useEffect(() => {
     if (isOpen) {
-      setNewThemeName('');
-      setNewThemeColor('#3B82F6');
+      if (editingTheme) {
+        setThemeName(editingTheme.name);
+        setThemeColor(editingTheme.color);
+      } else {
+        setThemeName('');
+        setThemeColor('#3B82F6');
+      }
     }
-  }, [isOpen]);
+  }, [isOpen, editingTheme]);
 
   // Add keyboard event listeners for closing modal with Escape
   useEffect(() => {
@@ -42,23 +52,30 @@ export const NewThemeDialog: React.FC<NewThemeDialogProps> = ({
     }
   }, [isOpen, onClose]);
 
-  const handleCreateTheme = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newThemeName.trim() || !newThemeColor) return;
+    if (!themeName.trim() || !themeColor) return;
 
     try {
-      const themeData: CreateThemeData = {
-        name: newThemeName.trim(),
-        color: newThemeColor,
-      };
+      if (isEditing && editingThemeId) {
+        updateTheme(editingThemeId, {
+          name: themeName.trim(),
+          color: themeColor,
+        });
+      } else {
+        const themeData: CreateThemeData = {
+          name: themeName.trim(),
+          color: themeColor,
+        };
+        createTheme(themeData);
+      }
 
-      createTheme(themeData);
-      setNewThemeName('');
-      setNewThemeColor('#3B82F6');
+      setThemeName('');
+      setThemeColor('#3B82F6');
       onClose();
       onSuccess?.();
     } catch (error) {
-      console.error('Failed to create theme:', error);
+      console.error('Failed to save theme:', error);
     }
   };
 
@@ -74,7 +91,9 @@ export const NewThemeDialog: React.FC<NewThemeDialogProps> = ({
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between mb-4">
-          <h3 className="text-xl font-semibold text-gray-900">Create New Theme</h3>
+          <h3 className="text-xl font-semibold text-gray-900">
+            {isEditing ? 'Edit Theme' : 'Create New Theme'}
+          </h3>
           <button
             onClick={onClose}
             className="text-gray-400 hover:text-gray-600 transition-colors"
@@ -83,15 +102,15 @@ export const NewThemeDialog: React.FC<NewThemeDialogProps> = ({
           </button>
         </div>
 
-        <form onSubmit={handleCreateTheme} className="space-y-4">
+        <form onSubmit={handleSubmit} className="space-y-4">
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">
               Theme Name *
             </label>
             <input
               type="text"
-              value={newThemeName}
-              onChange={(e) => setNewThemeName(e.target.value)}
+              value={themeName}
+              onChange={(e) => setThemeName(e.target.value)}
               placeholder="Enter theme name..."
               className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
               required
@@ -107,16 +126,16 @@ export const NewThemeDialog: React.FC<NewThemeDialogProps> = ({
               {/* Color picker */}
               <input
                 type="color"
-                value={newThemeColor}
-                onChange={(e) => setNewThemeColor(e.target.value)}
+                value={themeColor}
+                onChange={(e) => setThemeColor(e.target.value)}
                 className="w-7 h-7 border border-gray-200 rounded-md cursor-pointer flex-shrink-0"
               />
 
               {/* Hex input */}
               <input
                 type="text"
-                value={newThemeColor}
-                onChange={(e) => setNewThemeColor(e.target.value)}
+                value={themeColor}
+                onChange={(e) => setThemeColor(e.target.value)}
                 placeholder="#3B82F6"
                 className="w-20 px-2 py-1.5 border border-gray-200 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm flex-shrink-0"
                 pattern="^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$"
@@ -124,7 +143,9 @@ export const NewThemeDialog: React.FC<NewThemeDialogProps> = ({
 
               {/* Suggested Colors */}
               {(() => {
-                const usedColors = themes.map(theme => theme.color.toLowerCase());
+                const usedColors = themes
+                  .filter(t => !isEditing || t.id !== editingThemeId)
+                  .map(theme => theme.color.toLowerCase());
                 const allColors = [
                   '#3B82F6', '#10B981', '#F59E0B', '#EF4444', '#8B5CF6', '#F97316',
                   '#06B6D4', '#84CC16', '#EC4899', '#6B7280', '#1F2937', '#7C3AED',
@@ -140,9 +161,9 @@ export const NewThemeDialog: React.FC<NewThemeDialogProps> = ({
                       <button
                         key={color}
                         type="button"
-                        onClick={() => setNewThemeColor(color)}
+                        onClick={() => setThemeColor(color)}
                         className={`w-7 h-7 rounded-md border-2 transition-all hover:scale-110 flex-shrink-0 ${
-                          newThemeColor === color ? 'border-gray-900 scale-110' : 'border-gray-200'
+                          themeColor === color ? 'border-gray-900 scale-110' : 'border-gray-200'
                         }`}
                         style={{ backgroundColor: color }}
                         title={color}
@@ -166,7 +187,7 @@ export const NewThemeDialog: React.FC<NewThemeDialogProps> = ({
               type="submit"
               className="flex-1 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
             >
-              Create Theme
+              {isEditing ? 'Update Theme' : 'Create Theme'}
             </button>
           </div>
         </form>

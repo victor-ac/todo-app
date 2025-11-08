@@ -51,10 +51,12 @@ interface ViewState {
   openCreateTaskDialog: (themeId?: string) => void;
   closeCreateTaskDialog: () => void;
 
-  // New Theme dialog state
-  showCreateThemeDialog: boolean;
+  // New/Edit Theme dialog state
+  showThemeDialog: boolean;
+  editingThemeId: string | null;
   openCreateThemeDialog: () => void;
-  closeCreateThemeDialog: () => void;
+  openEditThemeDialog: (themeId: string) => void;
+  closeThemeDialog: () => void;
 
   // View-specific preferences
   preferences: {
@@ -201,14 +203,25 @@ export const useViewStore = create<ViewState>()(
         });
       },
 
-      showCreateThemeDialog: false,
+      showThemeDialog: false,
+      editingThemeId: null,
 
       openCreateThemeDialog: () => {
-        set({ showCreateThemeDialog: true });
+        set({ showThemeDialog: true, editingThemeId: null });
       },
 
-      closeCreateThemeDialog: () => {
-        set({ showCreateThemeDialog: false });
+      openEditThemeDialog: (themeId) => {
+        set({
+          showThemeDialog: true,
+          editingThemeId: themeId,
+        });
+      },
+
+      closeThemeDialog: () => {
+        set({
+          showThemeDialog: false,
+          editingThemeId: null,
+        });
       },
     }),
     {

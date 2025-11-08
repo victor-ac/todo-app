@@ -24,8 +24,9 @@ function App() {
     showCreateTaskDialog,
     preselectedThemeId,
     closeCreateTaskDialog,
-    showCreateThemeDialog,
-    closeCreateThemeDialog
+    showThemeDialog,
+    editingThemeId,
+    closeThemeDialog
   } = useViewStore();
 
   const [isLoading, setIsLoading] = useState(false);
@@ -217,11 +218,12 @@ function App() {
           onSuccess={() => showStatus('success', 'Task created successfully')}
         />
 
-        {/* Global New Theme Dialog */}
+        {/* Global New/Edit Theme Dialog */}
         <NewThemeDialog
-          isOpen={showCreateThemeDialog}
-          onClose={closeCreateThemeDialog}
-          onSuccess={() => showStatus('success', 'Theme created successfully')}
+          isOpen={showThemeDialog}
+          onClose={closeThemeDialog}
+          editingThemeId={editingThemeId}
+          onSuccess={() => showStatus('success', editingThemeId ? 'Theme updated successfully' : 'Theme created successfully')}
         />
       </div>
     </div>
