@@ -124,11 +124,12 @@ export const TaskView: React.FC<TaskViewProps> = ({ viewType, onAddTaskForTheme 
 
     // Apply view-specific filtering and sorting
     if (viewType === 'ongoing') {
-      // Filter to only in progress and next tasks
-      filteredTasks = filteredTasks.filter(task => ['in progress', 'next'].includes(task.status));
+      // Filter to only in progress, waiting, and next tasks
+      filteredTasks = filteredTasks.filter(task => ['in progress', 'waiting', 'next'].includes(task.status));
 
-      // Sort with proper status grouping: ALL in progress first, then ALL next
+      // Sort with proper status grouping: ALL in progress first, then ALL waiting, then ALL next
       const inProgressTasks = filteredTasks.filter(task => task.status === 'in progress');
+      const waitingTasks = filteredTasks.filter(task => task.status === 'waiting');
       const nextTasks = filteredTasks.filter(task => task.status === 'next');
 
       const sortTasksByField = (tasks: Task[]) => {
@@ -187,9 +188,10 @@ export const TaskView: React.FC<TaskViewProps> = ({ viewType, onAddTaskForTheme 
         });
       };
 
-      // Return ALL in progress tasks first, then ALL next tasks, each group sorted by the selected field
+      // Return ALL in progress tasks first, then ALL waiting tasks, then ALL next tasks
       filteredTasks = [
         ...sortTasksByField(inProgressTasks),
+        ...sortTasksByField(waitingTasks),
         ...sortTasksByField(nextTasks)
       ];
     } else {
@@ -463,6 +465,7 @@ export const TaskView: React.FC<TaskViewProps> = ({ viewType, onAddTaskForTheme 
             // Ongoing view with status grouping and separator
             (() => {
               const inProgressTasks = filteredAndSortedTasks.filter(task => task.status === 'in progress');
+              const waitingTasks = filteredAndSortedTasks.filter(task => task.status === 'waiting');
               const nextTasks = filteredAndSortedTasks.filter(task => task.status === 'next');
 
               return (
@@ -489,8 +492,37 @@ export const TaskView: React.FC<TaskViewProps> = ({ viewType, onAddTaskForTheme 
                     </div>
                   )}
 
-                  {/* Separator between In Progress and Next tasks */}
-                  {inProgressTasks.length > 0 && nextTasks.length > 0 && (
+                  {/* Separator between In Progress and Waiting tasks */}
+                  {(inProgressTasks.length > 0 && waitingTasks.length > 0) && (
+                    <div className="flex items-center justify-center my-6">
+                      <div className="h-px bg-gray-600" style={{ width: '450px' }}></div>
+                    </div>
+                  )}
+
+                  {/* Waiting Tasks */}
+                  {waitingTasks.length > 0 && (
+                    <div className="space-y-3">
+                      <h2 className="text-lg font-semibold text-gray-600">
+                        Waiting
+                      </h2>
+                      <div className="grid gap-3">
+                        {waitingTasks.map(task => (
+                          <TaskCard
+                            key={task.id}
+                            task={task}
+                            showTheme={true}
+                            viewType={viewType}
+                            onStatusChange={handleStatusChange}
+                            onDeleteClick={(taskId, taskName) => setDeleteConfirmation({ taskId, taskName })}
+                            onEditClick={handleEditTask}
+                          />
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Separator between Waiting and Next tasks, OR between In Progress and Next when no Waiting */}
+                  {((waitingTasks.length > 0 && nextTasks.length > 0) || (inProgressTasks.length > 0 && waitingTasks.length === 0 && nextTasks.length > 0)) && (
                     <div className="flex items-center justify-center my-6">
                       <div className="h-px bg-gray-600" style={{ width: '450px' }}></div>
                     </div>
