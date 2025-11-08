@@ -38,7 +38,7 @@ const PRIORITY_ORDER = { 'top': 4, 'high': 3, 'medium': 2, 'low': 1 };
 export function TaskManagement() {
   const { themes } = useThemeStore();
   const { tasks, updateTask, deleteTask, getTasksByTheme } = useTaskStore();
-  const { showCreateTaskDialog, preselectedThemeId, closeCreateTaskDialog, openCreateTaskDialog } = useViewStore();
+  const { showCreateTaskDialog, closeCreateTaskDialog, openCreateTaskDialog, openCreateThemeDialog } = useViewStore();
 
   const [currentView, setCurrentView] = useState<ViewType>('all');
 
@@ -74,11 +74,6 @@ export function TaskManagement() {
   const [editThemeColor, setEditThemeColor] = useState('');
   const [deleteConfirmation, setDeleteConfirmation] = useState<{ taskId: string; taskName: string } | null>(null);
 
-  // New theme creation state
-  const [showCreateThemeDialog, setShowCreateThemeDialog] = useState(false);
-  const [newThemeName, setNewThemeName] = useState('');
-  const [newThemeColor, setNewThemeColor] = useState('#3B82F6');
-
   // Add keyboard event listeners for closing modals with Escape
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -89,19 +84,17 @@ export function TaskManagement() {
           setEditingTask(null);
         } else if (editingTheme) {
           setEditingTheme(null);
-        } else if (showCreateThemeDialog) {
-          setShowCreateThemeDialog(false);
         } else if (deleteConfirmation) {
           setDeleteConfirmation(null);
         }
       }
     };
 
-    if (showCreateTaskDialog || editingTask || editingTheme || showCreateThemeDialog || deleteConfirmation) {
+    if (showCreateTaskDialog || editingTask || editingTheme || deleteConfirmation) {
       document.addEventListener('keydown', handleKeyDown);
       return () => document.removeEventListener('keydown', handleKeyDown);
     }
-  }, [showCreateTaskDialog, editingTask, editingTheme, showCreateThemeDialog, deleteConfirmation, closeCreateTaskDialog]);
+  }, [showCreateTaskDialog, editingTask, editingTheme, deleteConfirmation, closeCreateTaskDialog]);
 
   // Filter and sort tasks
   const filteredAndSortedTasks = useMemo(() => {
@@ -245,7 +238,6 @@ export function TaskManagement() {
     if (!editingTheme || !editThemeName.trim() || !editThemeColor) return;
 
     try {
-      // We need to add updateTheme method to themeStore
       const { updateTheme } = useThemeStore.getState();
       updateTheme(editingTheme.id, {
         name: editThemeName.trim(),
@@ -256,24 +248,6 @@ export function TaskManagement() {
       setEditThemeColor('');
     } catch (error) {
       console.error('Failed to update theme:', error);
-    }
-  };
-
-  const handleCreateTheme = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newThemeName.trim() || !newThemeColor) return;
-
-    try {
-      const { createTheme } = useThemeStore.getState();
-      createTheme({
-        name: newThemeName.trim(),
-        color: newThemeColor,
-      });
-      setShowCreateThemeDialog(false);
-      setNewThemeName('');
-      setNewThemeColor('#3B82F6');
-    } catch (error) {
-      console.error('Failed to create theme:', error);
     }
   };
 
@@ -410,7 +384,7 @@ export function TaskManagement() {
             New Task
           </button>
           <button
-            onClick={() => setShowCreateThemeDialog(true)}
+            onClick={() => openCreateThemeDialog()}
             className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium"
           >
             <Plus className="w-4 h-4" />
@@ -928,16 +902,16 @@ export function TaskManagement() {
                   {/* Color picker */}
                   <input
                     type="color"
-                    value={newThemeColor}
-                    onChange={(e) => setNewThemeColor(e.target.value)}
+                    value={editThemeColor}
+                    onChange={(e) => setEditThemeColor(e.target.value)}
                     className="w-7 h-7 border border-gray-200 rounded-md cursor-pointer flex-shrink-0"
                   />
 
                   {/* Hex input */}
                   <input
                     type="text"
-                    value={newThemeColor}
-                    onChange={(e) => setNewThemeColor(e.target.value)}
+                    value={editThemeColor}
+                    onChange={(e) => setEditThemeColor(e.target.value)}
                     placeholder="#3B82F6"
                     className="w-20 px-2 py-1.5 border border-gray-200 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm flex-shrink-0"
                     pattern="^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$"
@@ -961,9 +935,9 @@ export function TaskManagement() {
                           <button
                             key={color}
                             type="button"
-                            onClick={() => setNewThemeColor(color)}
+                            onClick={() => setEditThemeColor(color)}
                             className={`w-7 h-7 rounded-md border-2 transition-all hover:scale-110 flex-shrink-0 ${
-                              newThemeColor === color ? 'border-gray-900 scale-110' : 'border-gray-200'
+                              editThemeColor === color ? 'border-gray-900 scale-110' : 'border-gray-200'
                             }`}
                             style={{ backgroundColor: color }}
                             title={color}
@@ -1031,118 +1005,6 @@ export function TaskManagement() {
                 </button>
               </div>
             </div>
-          </div>
-        </div>
-      )}
-
-      {/* Create Theme Modal */}
-      {showCreateThemeDialog && (
-        <div
-          className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4"
-          onClick={() => setShowCreateThemeDialog(false)}
-        >
-          <div
-            className="bg-white rounded-2xl shadow-xl border border-white/20 p-6 w-full max-w-md"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-center justify-between mb-4">
-              <h3 className="text-xl font-semibold text-gray-900">Create New Theme</h3>
-              <button
-                onClick={() => setShowCreateThemeDialog(false)}
-                className="text-gray-400 hover:text-gray-600 transition-colors"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <form onSubmit={handleCreateTheme} className="space-y-4">
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Theme Name *
-                </label>
-                <input
-                  type="text"
-                  value={newThemeName}
-                  onChange={(e) => setNewThemeName(e.target.value)}
-                  placeholder="Enter theme name..."
-                  className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                  required
-                  autoFocus
-                />
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Color *
-                </label>
-
-                <div className="flex items-center gap-2">
-                  {/* Color picker */}
-                  <input
-                    type="color"
-                    value={newThemeColor}
-                    onChange={(e) => setNewThemeColor(e.target.value)}
-                    className="w-7 h-7 border border-gray-200 rounded-md cursor-pointer flex-shrink-0"
-                  />
-
-                  {/* Hex input */}
-                  <input
-                    type="text"
-                    value={newThemeColor}
-                    onChange={(e) => setNewThemeColor(e.target.value)}
-                    placeholder="#3B82F6"
-                    className="w-20 px-2 py-1.5 border border-gray-200 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm flex-shrink-0"
-                    pattern="^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$"
-                  />
-
-                  {/* Suggested Colors */}
-                  {(() => {
-                    const usedColors = themes.map(theme => theme.color.toLowerCase());
-                    const allColors = [
-                      '#3B82F6', '#10B981', '#F59E0B', '#EF4444', '#8B5CF6', '#F97316',
-                      '#06B6D4', '#84CC16', '#EC4899', '#6B7280', '#1F2937', '#7C3AED',
-                      '#DC2626', '#059669', '#D97706', '#7C2D12', '#BE185D', '#4338CA',
-                      '#065F46', '#92400E', '#5B21B6', '#B45309', '#9333EA', '#0F766E'
-                    ];
-                    const availableColors = allColors.filter(color => !usedColors.includes(color.toLowerCase()));
-                    const suggestedColors = availableColors.slice(0, 6);
-
-                    return suggestedColors.length > 0 && (
-                      <div className="flex gap-1">
-                        {suggestedColors.map((color) => (
-                          <button
-                            key={color}
-                            type="button"
-                            onClick={() => setNewThemeColor(color)}
-                            className={`w-7 h-7 rounded-md border-2 transition-all hover:scale-110 flex-shrink-0 ${
-                              newThemeColor === color ? 'border-gray-900 scale-110' : 'border-gray-200'
-                            }`}
-                            style={{ backgroundColor: color }}
-                            title={color}
-                          />
-                        ))}
-                      </div>
-                    );
-                  })()}
-                </div>
-              </div>
-
-              <div className="flex gap-3 pt-4">
-                <button
-                  type="button"
-                  onClick={() => setShowCreateThemeDialog(false)}
-                  className="flex-1 px-4 py-2 border border-gray-200 text-gray-600 rounded-lg hover:bg-gray-50 transition-colors"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="flex-1 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
-                >
-                  Create Theme
-                </button>
-              </div>
-            </form>
           </div>
         </div>
       )}

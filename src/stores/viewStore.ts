@@ -51,6 +51,11 @@ interface ViewState {
   openCreateTaskDialog: (themeId?: string) => void;
   closeCreateTaskDialog: () => void;
 
+  // New Theme dialog state
+  showCreateThemeDialog: boolean;
+  openCreateThemeDialog: () => void;
+  closeCreateThemeDialog: () => void;
+
   // View-specific preferences
   preferences: {
     defaultSortField: string;
@@ -194,6 +199,16 @@ export const useViewStore = create<ViewState>()(
           showCreateTaskDialog: false,
           preselectedThemeId: null,
         });
+      },
+
+      showCreateThemeDialog: false,
+
+      openCreateThemeDialog: () => {
+        set({ showCreateThemeDialog: true });
+      },
+
+      closeCreateThemeDialog: () => {
+        set({ showCreateThemeDialog: false });
       },
     }),
     {

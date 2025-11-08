@@ -4,6 +4,7 @@ import { AuthScreen } from './components/AuthScreen';
 import { TaskView } from './components/TaskView';
 import { TaskManagement } from './components/TaskManagement';
 import { NewTaskDialog } from './components/NewTaskDialog';
+import { NewThemeDialog } from './components/NewThemeDialog';
 import { Header } from './components/Header';
 import { NavigationTabs } from './components/NavigationTabs';
 import { useAuthStore, startAutoLock, stopAutoLock } from './stores/authStore';
@@ -16,7 +17,16 @@ function App() {
   const { isAuthenticated, updateActivity } = useAuthStore();
   const { isLoaded, loadData, saveData, startAutoSave, stopAutoSave } = useDataStore();
   const { createTheme } = useThemeStore();
-  const { currentView, setView, openCreateTaskDialog, showCreateTaskDialog, preselectedThemeId, closeCreateTaskDialog } = useViewStore();
+  const {
+    currentView,
+    setView,
+    openCreateTaskDialog,
+    showCreateTaskDialog,
+    preselectedThemeId,
+    closeCreateTaskDialog,
+    showCreateThemeDialog,
+    closeCreateThemeDialog
+  } = useViewStore();
 
   const [isLoading, setIsLoading] = useState(false);
   const [status, setStatus] = useState<{ type: 'success' | 'error' | 'info'; message: string } | null>(null);
@@ -205,6 +215,13 @@ function App() {
           onClose={closeCreateTaskDialog}
           preselectedThemeId={preselectedThemeId}
           onSuccess={() => showStatus('success', 'Task created successfully')}
+        />
+
+        {/* Global New Theme Dialog */}
+        <NewThemeDialog
+          isOpen={showCreateThemeDialog}
+          onClose={closeCreateThemeDialog}
+          onSuccess={() => showStatus('success', 'Theme created successfully')}
         />
       </div>
     </div>
