@@ -425,8 +425,8 @@ export function TaskManagement() {
             >
               <option value="created">Sort by Created</option>
               <option value="updated">Sort by Updated</option>
-              <option value="name">Sort by Name</option>
               <option value="priority">Sort by Priority</option>
+              <option value="name">Sort by Name</option>
               <option value="status">Sort by Status</option>
             </select>
           </div>

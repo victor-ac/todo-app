@@ -95,7 +95,7 @@ export const useFilterStore = create<FilterState>()(
       },
       consolidatedFilters: {
         searchQuery: '',
-        sortField: 'priority',
+        sortField: 'createdAt',
         sortDirection: 'desc',
         filters: {},
         showFilters: false,
