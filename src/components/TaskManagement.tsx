@@ -22,14 +22,14 @@ import type { TaskStatus, TaskPriority, Task } from '../types/data';
 
 type ViewType = 'all' | 'by-theme' | 'ongoing' | 'analytics';
 type SortOption = 'name' | 'priority' | 'status' | 'created' | 'updated';
-type FilterOption = 'all' | 'pending' | 'in progress' | 'done' | 'blocked' | 'postponed' | 'next';
+type FilterOption = 'all' | 'pending' | 'in progress' | 'done' | 'blocked' | 'waiting' | 'next';
 
 const STATUS_CONFIG = {
   'pending': { icon: Clock, color: 'text-yellow-600', bg: 'bg-yellow-100' },
   'in progress': { icon: AlertTriangle, color: 'text-blue-600', bg: 'bg-blue-100' },
   'done': { icon: CheckCircle2, color: 'text-green-600', bg: 'bg-green-100' },
   'blocked': { icon: AlertTriangle, color: 'text-red-600', bg: 'bg-red-100' },
-  'postponed': { icon: Calendar, color: 'text-gray-600', bg: 'bg-gray-100' },
+  'waiting': { icon: Calendar, color: 'text-gray-600', bg: 'bg-gray-100' },
   'next': { icon: Eye, color: 'text-purple-600', bg: 'bg-purple-100' },
 };
 
@@ -239,7 +239,7 @@ export function TaskManagement() {
               <option value="in progress">In Progress</option>
               <option value="done">Done</option>
               <option value="blocked">Blocked</option>
-              <option value="postponed">Postponed</option>
+              <option value="waiting">Waiting</option>
               <option value="next">Next</option>
             </select>
             <button
@@ -377,7 +377,7 @@ export function TaskManagement() {
                 <option value="in progress">In Progress</option>
                 <option value="next">Next</option>
                 <option value="blocked">Blocked</option>
-                <option value="postponed">Postponed</option>
+                <option value="waiting">Waiting</option>
                 <option value="done">Done</option>
               </select>
             )}

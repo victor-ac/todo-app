@@ -1,14 +1,14 @@
 import React from 'react';
-import { Search, Filter, SortAsc, SortDesc, Calendar, Clock, Eye, AlertTriangle, CheckCircle2 } from 'lucide-react';
+import { Search, Filter, SortAsc, SortDesc, Calendar, Clock, Eye, AlertTriangle, CheckCircle2, type LucideIcon } from 'lucide-react';
 import type { TaskStatus, TaskPriority, Theme } from '../types/data';
 
 // Status badge configuration (same as TaskCard)
-const STATUS_CONFIG = {
+const STATUS_CONFIG: Record<TaskStatus, { icon: LucideIcon; color: string; bg: string }> = {
   'pending': { icon: Clock, color: 'text-yellow-600', bg: 'bg-yellow-100' },
   'in progress': { icon: AlertTriangle, color: 'text-blue-600', bg: 'bg-blue-100' },
   'done': { icon: CheckCircle2, color: 'text-green-600', bg: 'bg-green-100' },
   'blocked': { icon: AlertTriangle, color: 'text-red-600', bg: 'bg-red-100' },
-  'postponed': { icon: Calendar, color: 'text-gray-600', bg: 'bg-gray-100' },
+  'waiting': { icon: Calendar, color: 'text-gray-600', bg: 'bg-gray-100' },
   'next': { icon: Eye, color: 'text-purple-600', bg: 'bg-purple-100' },
 };
 
@@ -180,7 +180,7 @@ export const SearchControls: React.FC<SearchControlsProps> = ({
             <div>
               <h4 className="text-sm font-medium text-gray-700 mb-2">Status</h4>
               <div className="space-y-1">
-                {(['pending', 'in progress', 'next', 'blocked', 'postponed', 'done'] as TaskStatus[]).map(status => {
+                {(['pending', 'in progress', 'next', 'blocked', 'waiting', 'done'] as TaskStatus[]).map(status => {
                   const StatusIcon = STATUS_CONFIG[status].icon;
                   return (
                     <label key={status} className="flex items-center gap-2">

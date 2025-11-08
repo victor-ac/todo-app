@@ -18,7 +18,7 @@ const STATUS_ORDER = {
   next: 5,
   pending: 4,
   blocked: 3,
-  postponed: 2,
+  waiting: 2,
   done: 1
 };
 

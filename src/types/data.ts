@@ -1,6 +1,6 @@
 // Core data types for the Todo App
 
-export type TaskStatus = 'pending' | 'in progress' | 'done' | 'blocked' | 'postponed' | 'next';
+export type TaskStatus = 'pending' | 'in progress' | 'done' | 'blocked' | 'waiting' | 'next';
 export type TaskPriority = 'low' | 'medium' | 'high' | 'top';
 
 export interface Task {

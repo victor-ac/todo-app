@@ -88,7 +88,7 @@ export const useFilterStore = create<FilterState>()(
         sortField: 'priority',
         sortDirection: 'desc',
         filters: {
-          status: ['pending', 'blocked', 'postponed']
+          status: ['pending', 'blocked', 'waiting']
         },
         showFilters: false,
         showCompletedTasks: false,
@@ -130,7 +130,7 @@ export const useFilterStore = create<FilterState>()(
             ...state.backlogFilters,
             filters: {
               ...state.backlogFilters.filters,
-              status: ['pending', 'blocked', 'postponed']
+              status: ['pending', 'blocked', 'waiting']
             }
           },
         })),
@@ -146,7 +146,7 @@ export const useFilterStore = create<FilterState>()(
                 ...backlogFilters,
                 filters: {
                   ...backlogFilters.filters,
-                  status: ['pending', 'blocked', 'postponed']
+                  status: ['pending', 'blocked', 'waiting']
                 }
               };
             }
