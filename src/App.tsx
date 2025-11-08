@@ -4,7 +4,7 @@ import { AuthScreen } from './components/AuthScreen';
 import { TaskView } from './components/TaskView';
 import { TaskManagement } from './components/TaskManagement';
 import { NewTaskDialog } from './components/NewTaskDialog';
-import { NewThemeDialog } from './components/NewThemeDialog';
+import { ThemeDialog } from './components/ThemeDialog';
 import { Header } from './components/Header';
 import { NavigationTabs } from './components/NavigationTabs';
 import { useAuthStore, startAutoLock, stopAutoLock } from './stores/authStore';
@@ -219,7 +219,7 @@ function App() {
         />
 
         {/* Global New/Edit Theme Dialog */}
-        <NewThemeDialog
+        <ThemeDialog
           isOpen={showThemeDialog}
           onClose={closeThemeDialog}
           editingThemeId={editingThemeId}

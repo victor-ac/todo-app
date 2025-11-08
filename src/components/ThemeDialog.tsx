@@ -3,14 +3,14 @@ import { X } from 'lucide-react';
 import { useThemeStore } from '../stores/themeStore';
 import type { CreateThemeData } from '../types/data';
 
-interface NewThemeDialogProps {
+interface ThemeDialogProps {
   isOpen: boolean;
   onClose: () => void;
   onSuccess?: () => void;
   editingThemeId?: string | null;
 }
 
-export const NewThemeDialog: React.FC<NewThemeDialogProps> = ({
+export const ThemeDialog: React.FC<ThemeDialogProps> = ({
   isOpen,
   onClose,
   onSuccess,
