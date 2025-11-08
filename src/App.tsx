@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Plus, AlertCircle, LayoutList, Settings, RotateCw, Rows4, Loader2, CheckCircle } from 'lucide-react';
+import { AlertCircle, LayoutList, Settings, RotateCw, Rows4, Loader2, CheckCircle } from 'lucide-react';
 import { AuthScreen } from './components/AuthScreen';
 import { TaskView } from './components/TaskView';
 import { TaskManagement } from './components/TaskManagement';
@@ -9,14 +9,11 @@ import { Header } from './components/Header';
 import { NavigationTabs } from './components/NavigationTabs';
 import { useAuthStore, startAutoLock, stopAutoLock } from './stores/authStore';
 import { useDataStore } from './stores/dataStore';
-import { useThemeStore, THEME_COLORS } from './stores/themeStore';
 import { useViewStore, type ViewType } from './stores/viewStore';
-import type { CreateThemeData } from './types/data';
 
 function App() {
   const { isAuthenticated, updateActivity } = useAuthStore();
   const { isLoaded, loadData, saveData, startAutoSave, stopAutoSave } = useDataStore();
-  const { createTheme } = useThemeStore();
   const {
     currentView,
     setView,
@@ -34,10 +31,6 @@ function App() {
 
   const [isLoading, setIsLoading] = useState(false);
   const [status, setStatus] = useState<{ type: 'success' | 'error' | 'info'; message: string } | null>(null);
-
-  // Theme form state
-  const [newThemeName, setNewThemeName] = useState('');
-  const [selectedColor, setSelectedColor] = useState(THEME_COLORS[0]);
 
   // Set up activity tracking and auto-lock
   useEffect(() => {
@@ -71,7 +64,7 @@ function App() {
           await loadData();
           startAutoSave();
           showStatus('success', 'Data loaded successfully');
-        } catch (error) {
+        } catch (_error) {
           showStatus('error', 'Failed to load data - starting fresh');
         } finally {
           setIsLoading(false);
@@ -85,30 +78,11 @@ function App() {
         stopAutoSave();
       }
     };
-  }, [isAuthenticated, isLoaded]);
+  }, [isAuthenticated, isLoaded, loadData, startAutoSave, stopAutoSave]);
 
   const showStatus = (type: 'success' | 'error' | 'info', message: string) => {
     setStatus({ type, message });
     setTimeout(() => setStatus(null), 3000);
-  };
-
-  const handleCreateTheme = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newThemeName.trim()) return;
-
-    try {
-      const themeData: CreateThemeData = {
-        name: newThemeName.trim(),
-        color: selectedColor,
-      };
-
-      createTheme(themeData);
-      setNewThemeName('');
-      setSelectedColor(THEME_COLORS[0]);
-      showStatus('success', 'Theme created successfully');
-    } catch (error) {
-      showStatus('error', 'Failed to create theme');
-    }
   };
 
   const handleSaveData = async () => {
@@ -116,7 +90,7 @@ function App() {
     try {
       await saveData();
       showStatus('success', 'Data saved successfully');
-    } catch (error) {
+    } catch (_error) {
       showStatus('error', 'Failed to save data');
     } finally {
       setIsLoading(false);

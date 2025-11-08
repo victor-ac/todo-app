@@ -1,11 +1,11 @@
 import React, { useState, useMemo, useCallback, useEffect } from 'react';
-import { Search, XCircle, Plus, X } from 'lucide-react';
+import { Search, XCircle, Plus } from 'lucide-react';
 import { useTaskStore } from '../stores/taskStore';
 import { useThemeStore } from '../stores/themeStore';
 import { useFilterStore, useViewStore } from '../stores/viewStore';
 import { TaskCard } from './TaskCard';
 import { SearchControls, type SortField, type FilterOptions } from './SearchControls';
-import type { Task, TaskStatus, TaskPriority } from '../types/data';
+import type { Task, TaskStatus } from '../types/data';
 
 interface TaskViewProps {
   viewType: 'backlog' | 'consolidated' | 'ongoing';

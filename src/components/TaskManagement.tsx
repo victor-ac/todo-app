@@ -12,13 +12,13 @@ import {
   Grid3X3,
   Layers,
   Edit2,
-  X,
-  Trash2
+  Trash2,
+  RotateCw
 } from 'lucide-react';
 import { useThemeStore } from '../stores/themeStore';
 import { useTaskStore } from '../stores/taskStore';
 import { useViewStore } from '../stores/viewStore';
-import type { TaskStatus, TaskPriority, Task, Theme } from '../types/data';
+import type { TaskStatus, TaskPriority, Task } from '../types/data';
 
 type ViewType = 'all' | 'by-theme' | 'ongoing' | 'analytics';
 type SortOption = 'name' | 'priority' | 'status' | 'created' | 'updated';
@@ -297,7 +297,7 @@ export function TaskManagement() {
                 : 'bg-white/80 text-gray-700 hover:bg-white border border-white/20'
             }`}
           >
-            <Clock className="w-4 h-4" />
+            <RotateCw className="w-4 h-4" />
             Ongoing ({ongoingTasks.length})
           </button>
           <button
