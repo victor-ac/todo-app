@@ -51,6 +51,12 @@ interface ViewState {
   openCreateTaskDialog: (themeId?: string) => void;
   closeCreateTaskDialog: () => void;
 
+  // Edit Task dialog state
+  showEditTaskDialog: boolean;
+  editingTaskId: string | null;
+  openEditTaskDialog: (taskId: string) => void;
+  closeEditTaskDialog: () => void;
+
   // New/Edit Theme dialog state
   showThemeDialog: boolean;
   editingThemeId: string | null;
@@ -200,6 +206,23 @@ export const useViewStore = create<ViewState>()(
         set({
           showCreateTaskDialog: false,
           preselectedThemeId: null,
+        });
+      },
+
+      showEditTaskDialog: false,
+      editingTaskId: null,
+
+      openEditTaskDialog: (taskId) => {
+        set({
+          showEditTaskDialog: true,
+          editingTaskId: taskId,
+        });
+      },
+
+      closeEditTaskDialog: () => {
+        set({
+          showEditTaskDialog: false,
+          editingTaskId: null,
         });
       },
 

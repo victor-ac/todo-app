@@ -3,7 +3,7 @@ import { Plus, AlertCircle, LayoutList, Settings, RotateCw, Rows4, Loader2, Chec
 import { AuthScreen } from './components/AuthScreen';
 import { TaskView } from './components/TaskView';
 import { TaskManagement } from './components/TaskManagement';
-import { NewTaskDialog } from './components/NewTaskDialog';
+import { TaskDialog } from './components/TaskDialog';
 import { ThemeDialog } from './components/ThemeDialog';
 import { Header } from './components/Header';
 import { NavigationTabs } from './components/NavigationTabs';
@@ -24,6 +24,9 @@ function App() {
     showCreateTaskDialog,
     preselectedThemeId,
     closeCreateTaskDialog,
+    showEditTaskDialog,
+    editingTaskId,
+    closeEditTaskDialog,
     showThemeDialog,
     editingThemeId,
     closeThemeDialog
@@ -211,11 +214,19 @@ function App() {
         )}
 
         {/* Global New Task Dialog */}
-        <NewTaskDialog
+        <TaskDialog
           isOpen={showCreateTaskDialog}
           onClose={closeCreateTaskDialog}
           preselectedThemeId={preselectedThemeId}
           onSuccess={() => showStatus('success', 'Task created successfully')}
+        />
+
+        {/* Global Edit Task Dialog */}
+        <TaskDialog
+          isOpen={showEditTaskDialog}
+          onClose={closeEditTaskDialog}
+          editingTaskId={editingTaskId}
+          onSuccess={() => showStatus('success', 'Task updated successfully')}
         />
 
         {/* Global New/Edit Theme Dialog */}

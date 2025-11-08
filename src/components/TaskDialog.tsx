@@ -4,40 +4,54 @@ import { useThemeStore } from '../stores/themeStore';
 import { useTaskStore } from '../stores/taskStore';
 import type { CreateTaskData, TaskPriority } from '../types/data';
 
-interface NewTaskDialogProps {
+interface TaskDialogProps {
   isOpen: boolean;
   onClose: () => void;
   preselectedThemeId?: string | null;
+  editingTaskId?: string | null;
   onSuccess?: () => void;
 }
 
-export const NewTaskDialog: React.FC<NewTaskDialogProps> = ({
+export const TaskDialog: React.FC<TaskDialogProps> = ({
   isOpen,
   onClose,
   preselectedThemeId,
+  editingTaskId,
   onSuccess
 }) => {
   const { themes } = useThemeStore();
-  const { createTask } = useTaskStore();
+  const { tasks, createTask, updateTask } = useTaskStore();
 
   // Task form state
-  const [newTaskName, setNewTaskName] = useState('');
-  const [newTaskReferences, setNewTaskReferences] = useState('');
+  const [taskName, setTaskName] = useState('');
+  const [taskReferences, setTaskReferences] = useState('');
   const [selectedThemeId, setSelectedThemeId] = useState('');
   const [taskPriority, setTaskPriority] = useState<TaskPriority>('medium');
 
-  // Handle preselected theme when dialog opens
+  const isEditing = !!editingTaskId;
+  const editingTask = isEditing ? tasks.find(t => t.id === editingTaskId) : null;
+
+  // Reset form when dialog opens
   useEffect(() => {
-    if (isOpen && preselectedThemeId) {
-      setSelectedThemeId(preselectedThemeId);
-    } else if (isOpen && !preselectedThemeId) {
-      // Reset form when opening without preselection
-      setNewTaskName('');
-      setNewTaskReferences('');
-      setSelectedThemeId('');
-      setTaskPriority('medium');
+    if (isOpen) {
+      if (editingTask) {
+        setTaskName(editingTask.name);
+        setTaskReferences(editingTask.references || '');
+        setSelectedThemeId(editingTask.themeId);
+        setTaskPriority(editingTask.priority);
+      } else if (preselectedThemeId) {
+        setTaskName('');
+        setTaskReferences('');
+        setSelectedThemeId(preselectedThemeId);
+        setTaskPriority('medium');
+      } else {
+        setTaskName('');
+        setTaskReferences('');
+        setSelectedThemeId('');
+        setTaskPriority('medium');
+      }
     }
-  }, [isOpen, preselectedThemeId]);
+  }, [isOpen, preselectedThemeId, editingTask]);
 
   // Add keyboard event listeners for closing modal with Escape
   useEffect(() => {
@@ -53,28 +67,37 @@ export const NewTaskDialog: React.FC<NewTaskDialogProps> = ({
     }
   }, [isOpen, onClose]);
 
-  const handleCreateTask = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newTaskName.trim() || !selectedThemeId) return;
+    if (!taskName.trim() || !selectedThemeId) return;
 
     try {
-      const taskData: CreateTaskData = {
-        name: newTaskName.trim(),
-        references: newTaskReferences.trim(),
-        themeId: selectedThemeId,
-        priority: taskPriority,
-        status: 'pending',
-      };
+      if (isEditing && editingTaskId) {
+        updateTask(editingTaskId, {
+          name: taskName.trim(),
+          references: taskReferences.trim(),
+          themeId: selectedThemeId,
+          priority: taskPriority,
+        });
+      } else {
+        const taskData: CreateTaskData = {
+          name: taskName.trim(),
+          references: taskReferences.trim(),
+          themeId: selectedThemeId,
+          priority: taskPriority,
+          status: 'pending',
+        };
+        createTask(taskData);
+      }
 
-      createTask(taskData);
-      setNewTaskName('');
-      setNewTaskReferences('');
+      setTaskName('');
+      setTaskReferences('');
       setSelectedThemeId('');
       setTaskPriority('medium');
       onClose();
       onSuccess?.();
     } catch (error) {
-      console.error('Failed to create task:', error);
+      console.error('Failed to save task:', error);
     }
   };
 
@@ -90,7 +113,9 @@ export const NewTaskDialog: React.FC<NewTaskDialogProps> = ({
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between mb-4">
-          <h3 className="text-xl font-semibold text-gray-900">Create New Task</h3>
+          <h3 className="text-xl font-semibold text-gray-900">
+            {isEditing ? 'Edit Task' : 'Create New Task'}
+          </h3>
           <button
             onClick={onClose}
             className="text-gray-400 hover:text-gray-600 transition-colors"
@@ -99,15 +124,15 @@ export const NewTaskDialog: React.FC<NewTaskDialogProps> = ({
           </button>
         </div>
 
-        <form onSubmit={handleCreateTask} className="space-y-4">
+        <form onSubmit={handleSubmit} className="space-y-4">
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">
               Task Name *
             </label>
             <input
               type="text"
-              value={newTaskName}
-              onChange={(e) => setNewTaskName(e.target.value)}
+              value={taskName}
+              onChange={(e) => setTaskName(e.target.value)}
               placeholder="Enter task name..."
               className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
               required
@@ -118,8 +143,8 @@ export const NewTaskDialog: React.FC<NewTaskDialogProps> = ({
               References
             </label>
             <textarea
-              value={newTaskReferences}
-              onChange={(e) => setNewTaskReferences(e.target.value)}
+              value={taskReferences}
+              onChange={(e) => setTaskReferences(e.target.value)}
               placeholder="Add links and references..."
               rows={3}
               className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-vertical"
@@ -182,7 +207,7 @@ export const NewTaskDialog: React.FC<NewTaskDialogProps> = ({
               disabled={themes.length === 0}
               className="flex-1 px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
             >
-              Create Task
+              {isEditing ? 'Update Task' : 'Create Task'}
             </button>
           </div>
         </form>
