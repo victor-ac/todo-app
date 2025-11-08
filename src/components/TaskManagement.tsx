@@ -375,10 +375,10 @@ export function TaskManagement() {
                 <option value="all">All Status</option>
                 <option value="pending">Pending</option>
                 <option value="in progress">In Progress</option>
-                <option value="done">Done</option>
+                <option value="next">Next</option>
                 <option value="blocked">Blocked</option>
                 <option value="postponed">Postponed</option>
-                <option value="next">Next</option>
+                <option value="done">Done</option>
               </select>
             )}
 
