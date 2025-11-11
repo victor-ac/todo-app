@@ -256,10 +256,26 @@ export function stopAutoSave(): void {
 }
 
 // Get current file info
-export function getCurrentFileInfo(): { hasFile: boolean; isFileSystemAPI: boolean } {
+export async function getCurrentFileInfo(): Promise<{
+  hasFile: boolean;
+  isFileSystemAPI: boolean;
+  fileName: string | null;
+}> {
+  let fileName: string | null = null;
+
+  if (currentFileHandle) {
+    try {
+      const file = await currentFileHandle.getFile();
+      fileName = file.name;
+    } catch (error) {
+      console.warn('Failed to get file name:', error);
+    }
+  }
+
   return {
     hasFile: currentFileHandle !== null,
     isFileSystemAPI: isFileSystemAccessSupported(),
+    fileName,
   };
 }
 

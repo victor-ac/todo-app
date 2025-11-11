@@ -1,14 +1,106 @@
-import { CheckCircle, Loader2, Save, LogOut } from 'lucide-react';
+import { CheckCircle, LogOut, FolderOpen, FilePlus, Download, FileText, Menu, Save } from 'lucide-react';
 import { useAuthStore } from '../stores/authStore';
 import { useDataStore } from '../stores/dataStore';
+import { useEffect, useState, useRef } from 'react';
+import { getCurrentFileInfo, clearCurrentFile } from '../utils/fileSystem';
 
 interface HeaderProps {
-  isLoading: boolean;
   onSave: () => void;
 }
 
-export function Header({ isLoading, onSave }: HeaderProps) {
-  const { hasUnsavedChanges } = useDataStore();
+export function Header({ onSave }: HeaderProps) {
+  const { hasUnsavedChanges, lastSaved } = useDataStore();
+  const [fileName, setFileName] = useState<string | null>(null);
+  const [isFileMenuOpen, setIsFileMenuOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const updateFileInfo = async () => {
+      const fileInfo = await getCurrentFileInfo();
+      setFileName(fileInfo.fileName);
+    };
+
+    updateFileInfo();
+
+    // Update file info whenever data is saved
+    if (lastSaved > 0) {
+      updateFileInfo();
+    }
+  }, [lastSaved]);
+
+  // Close menu when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
+        setIsFileMenuOpen(false);
+      }
+    };
+
+    if (isFileMenuOpen) {
+      document.addEventListener('mousedown', handleClickOutside);
+      return () => document.removeEventListener('mousedown', handleClickOutside);
+    }
+  }, [isFileMenuOpen]);
+
+  const formatLastSaved = (timestamp: number) => {
+    if (timestamp === 0) return null;
+    const now = Date.now();
+    const diff = now - timestamp;
+
+    if (diff < 60000) return 'Just now';
+    if (diff < 3600000) return `${Math.floor(diff / 60000)}m ago`;
+    if (diff < 86400000) return `${Math.floor(diff / 3600000)}h ago`;
+    return new Date(timestamp).toLocaleDateString();
+  };
+
+  const handleOpenFile = async () => {
+    setIsFileMenuOpen(false);
+    try {
+      // Clear current file handle to force file picker
+      await clearCurrentFile();
+      // Reload data which will prompt for file selection
+      await useDataStore.getState().loadData();
+    } catch (error) {
+      console.error('Failed to open file:', error);
+    }
+  };
+
+  const handleNewFile = async () => {
+    setIsFileMenuOpen(false);
+    if (hasUnsavedChanges) {
+      const confirmed = window.confirm('You have unsaved changes. Are you sure you want to create a new file?');
+      if (!confirmed) return;
+    }
+
+    try {
+      // Clear current file handle and data
+      await clearCurrentFile();
+      useDataStore.getState().clearAllData();
+      setFileName(null);
+    } catch (error) {
+      console.error('Failed to create new file:', error);
+    }
+  };
+
+  const handleExportCopy = () => {
+    setIsFileMenuOpen(false);
+    try {
+      const data = useDataStore.getState().exportData();
+      const jsonString = JSON.stringify(data, null, 2);
+      const blob = new Blob([jsonString], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `${fileName || 'tasks'}-backup-${new Date().toISOString().split('T')[0]}.json`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+    } catch (error) {
+      console.error('Failed to export file:', error);
+    }
+  };
 
   return (
     <div className="bg-white/90 backdrop-blur-sm border-b border-gray-200 shadow-sm sticky top-0 z-40">
@@ -26,42 +118,110 @@ export function Header({ isLoading, onSave }: HeaderProps) {
             </h1>
           </div>
 
-          {/* Save Status and Actions */}
+          {/* Save Status and Sign Out */}
           <div className="flex items-center gap-4">
             {/* Save Status */}
-            <div className="flex items-center gap-3">
-              <span className={`flex items-center gap-2 px-3 py-1.5 rounded-full text-sm font-medium ${
-                hasUnsavedChanges
-                  ? 'bg-yellow-100 text-yellow-800 border border-yellow-200'
-                  : 'bg-green-100 text-green-800 border border-green-200'
-              }`}>
-                {hasUnsavedChanges ? (
-                  <>
-                    <div className="w-2 h-2 bg-yellow-500 rounded-full animate-pulse"></div>
-                    Unsaved changes
-                  </>
-                ) : (
-                  <>
-                    <CheckCircle className="w-4 h-4" />
-                    All saved
-                  </>
-                )}
-              </span>
+            <span className={`flex items-center gap-2 px-3 py-1.5 rounded-full text-sm font-medium ${
+              hasUnsavedChanges
+                ? 'bg-yellow-100 text-yellow-800 border border-yellow-200'
+                : 'bg-green-100 text-green-800 border border-green-200'
+            }`}>
+              {hasUnsavedChanges ? (
+                <>
+                  <div className="w-2 h-2 bg-yellow-500 rounded-full animate-pulse"></div>
+                  Unsaved changes
+                </>
+              ) : (
+                <>
+                  <CheckCircle className="w-4 h-4" />
+                  All saved
+                </>
+              )}
+            </span>
+
+            {/* File Menu with Hamburger Icon */}
+            <div className="relative" ref={menuRef}>
               <button
-                onClick={onSave}
-                disabled={isLoading || !hasUnsavedChanges}
-                className="p-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-                title="Save Now"
+                onClick={() => setIsFileMenuOpen(!isFileMenuOpen)}
+                className="p-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+                title="File Menu"
               >
-                {isLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
+                <Menu className="w-4 h-4" />
               </button>
+
+              {/* Dropdown Menu */}
+              {isFileMenuOpen && (
+                <div className="absolute right-0 mt-2 w-72 bg-white rounded-lg shadow-lg border border-gray-200 py-2 z-50">
+                  {/* Current File Info Section */}
+                  <div className="px-4 py-3 border-b border-gray-100">
+                    <div className="text-xs font-semibold text-gray-500 uppercase mb-2">Current File</div>
+                    <div className="flex items-center gap-2 text-sm">
+                      <FileText className="w-4 h-4 text-blue-600 flex-shrink-0" />
+                      <div className="flex-1 min-w-0">
+                        <div className="font-medium text-gray-900 truncate">
+                          {fileName || 'No file selected'}
+                        </div>
+                        {lastSaved > 0 && formatLastSaved(lastSaved) && (
+                          <div className="text-xs text-gray-500">
+                            Saved {formatLastSaved(lastSaved)}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Menu Actions */}
+                  <div className="py-1">
+                    <button
+                      className="w-full flex items-center gap-3 px-4 py-2 text-sm text-gray-700 hover:bg-blue-50 hover:text-blue-700 transition-colors"
+                      onClick={handleOpenFile}
+                    >
+                      <FolderOpen className="w-4 h-4" />
+                      <span>Open File...</span>
+                      <span className="ml-auto text-xs text-gray-400">Ctrl+O</span>
+                    </button>
+
+                    <button
+                      className="w-full flex items-center gap-3 px-4 py-2 text-sm text-gray-700 hover:bg-blue-50 hover:text-blue-700 transition-colors"
+                      onClick={handleNewFile}
+                    >
+                      <FilePlus className="w-4 h-4" />
+                      <span>New File...</span>
+                      <span className="ml-auto text-xs text-gray-400">Ctrl+N</span>
+                    </button>
+
+                    <button
+                      className="w-full flex items-center gap-3 px-4 py-2 text-sm text-gray-700 hover:bg-blue-50 hover:text-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                      onClick={() => {
+                        setIsFileMenuOpen(false);
+                        onSave();
+                      }}
+                      disabled={!hasUnsavedChanges}
+                    >
+                      <Save className="w-4 h-4" />
+                      <span>Save</span>
+                      <span className="ml-auto text-xs text-gray-400">Ctrl+S</span>
+                    </button>
+
+                    <div className="border-t border-gray-100 my-1"></div>
+
+                    <button
+                      className="w-full flex items-center gap-3 px-4 py-2 text-sm text-gray-700 hover:bg-blue-50 hover:text-blue-700 transition-colors"
+                      onClick={handleExportCopy}
+                    >
+                      <Download className="w-4 h-4" />
+                      <span>Export a Copy...</span>
+                    </button>
+                  </div>
+                </div>
+              )}
             </div>
 
             {/* Sign Out Button */}
             <button
               onClick={async () => {
                 try {
-                  await useAuthStore.getState().logout(true); // Clear file handle on intentional logout
+                  await useAuthStore.getState().logout(true);
                 } catch (error) {
                   console.error('Error during logout:', error);
                 }

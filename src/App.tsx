@@ -143,7 +143,7 @@ function App() {
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-50 via-indigo-50 to-purple-50">
       {/* Header Component */}
-      <Header isLoading={isLoading} onSave={handleSaveData} />
+      <Header onSave={handleSaveData} />
 
       <div className="max-w-7xl mx-auto py-6 px-4 sm:px-6 lg:px-8">
         {/* Navigation - Tab Style */}

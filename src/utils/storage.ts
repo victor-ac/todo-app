@@ -146,18 +146,20 @@ export class EncryptedStorage {
   }
 
   // Get storage info
-  getStorageInfo(): {
+  async getStorageInfo(): Promise<{
     isInitialized: boolean;
     authMethod: string | null;
     hasFile: boolean;
     supportsFileSystemAPI: boolean;
-  } {
-    const fileInfo = getCurrentFileInfo();
+    fileName: string | null;
+  }> {
+    const fileInfo = await getCurrentFileInfo();
     return {
       isInitialized: this.isInitialized(),
       authMethod: this.authMethod,
       hasFile: fileInfo.hasFile,
       supportsFileSystemAPI: fileInfo.isFileSystemAPI,
+      fileName: fileInfo.fileName,
     };
   }
 
