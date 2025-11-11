@@ -143,7 +143,7 @@ function App() {
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-50 via-indigo-50 to-purple-50">
       {/* Header Component */}
-      <Header onSave={handleSaveData} />
+      <Header onSave={handleSaveData} onShowStatus={showStatus} />
 
       <div className="max-w-7xl mx-auto py-6 px-4 sm:px-6 lg:px-8">
         {/* Navigation - Tab Style */}
@@ -169,13 +169,13 @@ function App() {
 
         {/* Status Messages */}
         {status && (
-          <div className="fixed bottom-4 right-4 z-50">
+          <div className="fixed bottom-4 left-4 z-50">
             <div className={`p-4 rounded-xl border shadow-lg ${
               status.type === 'success'
-                ? 'bg-green-50 border-green-200 text-green-800'
+                ? 'bg-green-500 border-green-600 text-white'
                 : status.type === 'error'
-                ? 'bg-red-50 border-red-200 text-red-800'
-                : 'bg-blue-50 border-blue-200 text-blue-800'
+                ? 'bg-red-500 border-red-600 text-white'
+                : 'bg-blue-500 border-blue-600 text-white'
             }`}>
               <div className="flex items-center">
                 {status.type === 'success' && <CheckCircle className="w-5 h-5 mr-2" />}

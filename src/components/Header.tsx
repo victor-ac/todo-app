@@ -1,15 +1,18 @@
 import { CheckCircle, LogOut, FolderOpen, FilePlus, Download, FileText, Menu, Save } from 'lucide-react';
 import { useAuthStore } from '../stores/authStore';
 import { useDataStore } from '../stores/dataStore';
+import { useViewStore } from '../stores/viewStore';
 import { useEffect, useState, useRef } from 'react';
 import { getCurrentFileInfo, clearCurrentFile } from '../utils/fileSystem';
 
 interface HeaderProps {
   onSave: () => void;
+  onShowStatus?: (type: 'success' | 'error' | 'info', message: string) => void;
 }
 
-export function Header({ onSave }: HeaderProps) {
+export function Header({ onSave, onShowStatus }: HeaderProps) {
   const { hasUnsavedChanges, lastSaved } = useDataStore();
+  const { setView } = useViewStore();
   const [fileName, setFileName] = useState<string | null>(null);
   const [isFileMenuOpen, setIsFileMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -73,12 +76,26 @@ export function Header({ onSave }: HeaderProps) {
     }
 
     try {
-      // Clear current file handle and data
+      // Clear current file handle so next save will prompt for location
       await clearCurrentFile();
-      useDataStore.getState().clearAllData();
+      // Clear data but keep isLoaded as true to avoid triggering loadData
+      const dataStore = useDataStore.getState();
+      dataStore.importData({
+        version: '1.0',
+        tasks: [],
+        themes: [],
+        lastModified: Date.now()
+      });
       setFileName(null);
+
+      // Switch to Management tab
+      setView('management');
+
+      // Show success notification
+      onShowStatus?.('info', 'New board created! Start adding your tasks and then save them');
     } catch (error) {
       console.error('Failed to create new file:', error);
+      onShowStatus?.('error', 'Failed to create new file');
     }
   };
 
