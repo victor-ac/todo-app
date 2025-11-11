@@ -63,6 +63,13 @@ export function Header({ onSave, onShowStatus }: HeaderProps) {
       await clearCurrentFile();
       // Reload data which will prompt for file selection
       await useDataStore.getState().loadData();
+
+      // Switch to Management tab if the file has no tasks
+      const dataStore = useDataStore.getState();
+      const tasks = dataStore.exportData().tasks;
+      if (tasks.length === 0) {
+        setView('management');
+      }
     } catch (error) {
       console.error('Failed to open file:', error);
     }
