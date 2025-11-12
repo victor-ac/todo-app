@@ -1,69 +1,39 @@
-# React + TypeScript + Vite
+# TODO App
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+## Project Overview
+A **privacy-first** web application for visualizing and prioritizing tasks organized by themes, with multiple views for better task management and workflow tracking. All data is stored locally in encrypted files to ensure complete privacy.
 
-Currently, two official plugins are available:
+## Pre-requisites
+- Node version 20+
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+## Running
+1. Clone the repository
+2. Install dependencies:
+  `npm install`
+3. Run app: 
+  `npm run dev`
+4. Visit http://localhost:5173/ (NOT in Incognito/Private mode)
 
-## Expanding the ESLint configuration
+## Initial setup
+When accessing the TODO app for the first time, you'll need to pick your authentication mode. If your computer has biometric authentication, I recommend setting that as your passkey (Windows Hello or Touch ID on macOS).
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+### Login without authentication setup
+![1 - setup authentication](docs/images/1_setup_auth.png)
 
-```js
-export default tseslint.config([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
+### Setup passkey
+![2 - save passkey](docs/images/2_save_passkey.png)
 
-      // Remove tseslint.configs.recommended and replace with this
-      ...tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      ...tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      ...tseslint.configs.stylisticTypeChecked,
+### Scan biometric
+![3 - scan biometric](docs/images/3_scan_biometric.png)
 
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-```
+After scanning, you'll be taken to the app:
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+![4 - after authentication](docs/images/4_inside_app.png)
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+### Setup complete
+After logging out (or after some time inactive), you'll see a different login page which now asking for your passkey (or password):
 
-export default tseslint.config([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-```
+![5 - setup complete](docs/images/5_setup_complete.png)
+
+## Full requirements
+For a consolidated list of requirements implemented thus far, check the [Project Plan](./PROJECT_PLAN.MD).
