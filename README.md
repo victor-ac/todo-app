@@ -36,4 +36,4 @@ After logging out (or after some time inactive), you'll see a different login pa
 ![5 - setup complete](docs/images/5_setup_complete.png)
 
 ## Full requirements
-For a consolidated list of requirements implemented thus far, check the [Project Plan](./PROJECT_PLAN.MD).
+For a consolidated list of requirements implemented thus far, check the [Project Plan](./PROJECT_PLAN.md).
