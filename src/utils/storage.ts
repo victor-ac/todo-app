@@ -1,5 +1,5 @@
 import { encryptJsonData, decryptJsonData, generateSalt, deriveKeyFromPassword, bufferToBase64 } from './encryption';
-import { saveToFileSystem, loadFromFileSystem, downloadEncryptedFile, createFileUploadHandler, isFileSystemAccessSupported, startAutoSave, stopAutoSave, getCurrentFileInfo, clearCurrentFile } from './fileSystem';
+import { saveToFileSystem, loadFromFileSystem, loadFromNewFile, downloadEncryptedFile, createFileUploadHandler, isFileSystemAccessSupported, startAutoSave, stopAutoSave, getCurrentFileInfo, clearCurrentFile } from './fileSystem';
 import type { EncryptedData } from '../types/auth';
 
 export class StorageError extends Error {
@@ -89,6 +89,34 @@ export class EncryptedStorage {
       return decryptedData;
     } catch (error) {
       throw new StorageError(`Failed to load data: ${error instanceof Error ? error.message : 'Unknown error'}`);
+    }
+  }
+
+  // Load data from a new file (forces file picker)
+  async loadDataFromNewFile(): Promise<any> {
+    if (!this.isInitialized()) {
+      throw new StorageError('Storage not initialized with encryption key');
+    }
+
+    try {
+      let fileData: EncryptedData;
+
+      if (isFileSystemAccessSupported()) {
+        fileData = await loadFromNewFile();
+      } else {
+        throw new StorageError('File System Access API not supported. Use upload fallback.');
+      }
+
+      // Verify auth method matches
+      if (fileData.authMethod !== this.authMethod) {
+        throw new StorageError(`Authentication method mismatch. File uses ${fileData.authMethod}, but current session uses ${this.authMethod}`);
+      }
+
+      // Decrypt the data
+      const decryptedData = await decryptJsonData(fileData.data, this.encryptionKey!);
+      return decryptedData;
+    } catch (error) {
+      throw new StorageError(`Failed to load data from new file: ${error instanceof Error ? error.message : 'Unknown error'}`);
     }
   }
 

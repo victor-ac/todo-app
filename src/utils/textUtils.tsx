@@ -5,11 +5,11 @@ import { ExternalLink, FileText, Github, Globe, Video, Image, File, Code, BookOp
 export const getLinkIcon = (url: string) => {
   const urlLower = url.toLowerCase();
 
-  // LinkedIn Atlassian (JIRA and Wiki)
-  if (urlLower.includes('linkedin.atlassian.net/browse')) {
+  // Atlassian (JIRA and Wiki)
+  if (urlLower.includes('atlassian.net/browse')) {
     return TicketCheck; // JIRA ticket
   }
-  if (urlLower.includes('linkedin.atlassian.net/wiki')) {
+  if (urlLower.includes('atlassian.net/wiki')) {
     return BookOpen; // Wiki
   }
 
@@ -81,8 +81,8 @@ export const getLinkIcon = (url: string) => {
 const getLinkName = (url: string, linkCounter: number) => {
   const urlLower = url.toLowerCase();
 
-  // LinkedIn Atlassian JIRA - extract ticket ID from URL
-  if (urlLower.includes('linkedin.atlassian.net/browse/')) {
+  // Atlassian JIRA - extract ticket ID from URL
+  if (urlLower.includes('atlassian.net/browse/')) {
     const match = url.match(/\/browse\/([A-Z]+-\d+)/i);
     if (match && match[1]) {
       return match[1].toUpperCase();
@@ -90,8 +90,8 @@ const getLinkName = (url: string, linkCounter: number) => {
     return 'JIRA';
   }
 
-  // LinkedIn Atlassian Wiki
-  if (urlLower.includes('linkedin.atlassian.net/wiki')) {
+  // Atlassian Wiki
+  if (urlLower.includes('atlassian.net/wiki')) {
     return 'Wiki';
   }
 

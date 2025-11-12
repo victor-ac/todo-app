@@ -26,6 +26,7 @@ interface AuthStore extends AuthState {
   initializeStorage: () => Promise<void>;
   saveAppData: (data: any) => Promise<void>;
   loadAppData: () => Promise<any>;
+  loadAppDataFromNewFile: () => Promise<any>;
   getStorageInfo: () => any;
 }
 
@@ -146,6 +147,15 @@ export const useAuthStore = create<AuthStore>()(
           return await encryptedStorage.loadData();
         } catch (error) {
           console.error('Failed to load app data:', error);
+          throw error;
+        }
+      },
+
+      loadAppDataFromNewFile: async () => {
+        try {
+          return await encryptedStorage.loadDataFromNewFile();
+        } catch (error) {
+          console.error('Failed to load app data from new file:', error);
           throw error;
         }
       },

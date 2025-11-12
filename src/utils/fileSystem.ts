@@ -285,6 +285,44 @@ export async function clearCurrentFile(): Promise<void> {
   await clearSavedFileHandle();
 }
 
+// Force open file picker and load from a new file (for "Open File" action)
+export async function loadFromNewFile(): Promise<EncryptedData> {
+  if (!isFileSystemAccessSupported()) {
+    throw new FileSystemError('File System Access API not supported');
+  }
+
+  try {
+    if (!window.showOpenFilePicker) {
+      throw new FileSystemError('File System Access API not available');
+    }
+
+    const [fileHandle] = await window.showOpenFilePicker({
+      types: [
+        {
+          description: 'Todo files',
+          accept: {
+            'application/json': ['.todo'],
+          }
+        }
+      ]
+    });
+
+    // Only update the current file handle after successful selection
+    currentFileHandle = fileHandle;
+    await saveFileHandle(currentFileHandle);
+
+    const file = await currentFileHandle.getFile();
+    const content = await file.text();
+
+    return JSON.parse(content) as EncryptedData;
+  } catch (error) {
+    if (error instanceof DOMException && error.name === 'AbortError') {
+      throw new FileSystemError('File selection was cancelled by user');
+    }
+    throw new FileSystemError(`Failed to load file: ${error instanceof Error ? error.message : 'Unknown error'}`);
+  }
+}
+
 // Initialize file handle on app startup
 export async function initializeFileHandle(): Promise<void> {
   if (isFileSystemAccessSupported()) {

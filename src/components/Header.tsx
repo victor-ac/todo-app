@@ -11,7 +11,7 @@ interface HeaderProps {
 }
 
 export function Header({ onSave, onShowStatus }: HeaderProps) {
-  const { hasUnsavedChanges, lastSaved } = useDataStore();
+  const { hasUnsavedChanges, lastSaved, isLoaded } = useDataStore();
   const { setView } = useViewStore();
   const [fileName, setFileName] = useState<string | null>(null);
   const [isFileMenuOpen, setIsFileMenuOpen] = useState(false);
@@ -24,12 +24,7 @@ export function Header({ onSave, onShowStatus }: HeaderProps) {
     };
 
     updateFileInfo();
-
-    // Update file info whenever data is saved
-    if (lastSaved > 0) {
-      updateFileInfo();
-    }
-  }, [lastSaved]);
+  }, [lastSaved, isLoaded]); // Add isLoaded as dependency
 
   // Close menu when clicking outside
   useEffect(() => {
@@ -59,19 +54,24 @@ export function Header({ onSave, onShowStatus }: HeaderProps) {
   const handleOpenFile = async () => {
     setIsFileMenuOpen(false);
     try {
-      // Clear current file handle to force file picker
-      await clearCurrentFile();
-      // Reload data which will prompt for file selection
-      await useDataStore.getState().loadData();
+      const dataStore = useDataStore.getState();
+
+      // Load data from new file (will prompt for file selection)
+      // The file handle is only updated if user successfully selects a file
+      await dataStore.loadDataFromNewFile();
+
+      // Update file info after successful load
+      const fileInfo = await getCurrentFileInfo();
+      setFileName(fileInfo.fileName);
 
       // Switch to Management tab if the file has no tasks
-      const dataStore = useDataStore.getState();
       const tasks = dataStore.exportData().tasks;
       if (tasks.length === 0) {
         setView('management');
       }
-    } catch (error) {
-      console.error('Failed to open file:', error);
+    } catch (_error) {
+      // If user cancelled or file loading failed, nothing was changed
+      console.warn('File open cancelled or failed');
     }
   };
 
@@ -245,7 +245,7 @@ export function Header({ onSave, onShowStatus }: HeaderProps) {
             <button
               onClick={async () => {
                 try {
-                  await useAuthStore.getState().logout(true);
+                  await useAuthStore.getState().logout(false); // Don't clear file handle on logout
                 } catch (error) {
                   console.error('Error during logout:', error);
                 }

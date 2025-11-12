@@ -13,6 +13,7 @@ interface DataStore {
 
   // Actions
   loadData: () => Promise<void>;
+  loadDataFromNewFile: () => Promise<void>;
   saveData: () => Promise<void>;
   exportData: () => AppData;
   importData: (data: AppData) => void;
@@ -53,6 +54,25 @@ export const useDataStore = create<DataStore>()(
         // Initialize with empty data if load fails
         get().clearAllData();
         set({ isLoaded: true });
+      }
+    },
+
+    loadDataFromNewFile: async () => {
+      try {
+        const authStore = useAuthStore.getState();
+        const loadedData = await authStore.loadAppDataFromNewFile();
+
+        if (loadedData) {
+          get().importData(loadedData);
+          set({
+            isLoaded: true,
+            lastSaved: Date.now(),
+            hasUnsavedChanges: false,
+          });
+        }
+      } catch (error) {
+        console.error('Failed to load data from new file:', error);
+        throw error;
       }
     },
 
