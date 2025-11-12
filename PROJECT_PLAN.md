@@ -51,6 +51,14 @@ A **privacy-first** web application for visualizing and prioritizing tasks organ
    - **Consolidated View**: All tasks across all themes
    - **Ongoing View**: All "in progress" tasks with their themes
 
+## Completed work
+- Authentication: WebAuthn / Passkeys implemented (biometric, platform authenticators).
+- Encryption & Storage: Web Crypto AES-GCM utilities, passkey- and password-derived keys, File System Access API + fallback upload/download.
+- Persistence & Stores: Zustand stores with encrypted persistence for tasks and themes.
+- CRUD: Theme and task create/edit/delete, status/priority updates, basic validations.
+- Views: Theme-based view, consolidated view, ongoing view, filtering, sorting, theme color coding, search.
+- Security & UX: Auto-lock, sensitive memory clearing, no-network storage, basic auth UI.
+
 ## Technical Stack Recommendations
 
 ### Frontend
@@ -177,18 +185,18 @@ todo-app/
 - [x] Basic form validations
 - [x] Data persistence testing
 
-### Phase 4: Views Implementation (Week 4) 🔄 READY TO START
-- [ ] Theme-based task view
-- [ ] Consolidated view (all tasks)
-- [ ] Ongoing tasks view
-- [ ] Task filtering and sorting
-- [ ] Theme color coding
-- [ ] Search functionality
+### Phase 4: Views Implementation (Week 4) ✅ COMPLETED
+- [x] Theme-based task view
+- [x] Consolidated view (all tasks)
+- [x] Ongoing tasks view
+- [x] Task filtering and sorting
+- [x] Theme color coding
+- [x] Search functionality
 
 ### Phase 5: Enhanced Features & Security (Week 5)
 - [ ] Rich text notes with link support
 - [ ] Drag and drop for status changes
-- [ ] Auto-lock functionality
+- [x] Auto-lock functionality
 - [ ] Passkey management (add/remove authenticators)
 - [ ] Data backup/restore with re-encryption
 - [ ] Security settings and preferences
@@ -306,34 +314,16 @@ todo-app/
 
 ## Current Status
 
-### ✅ Phase 1 Completed (August 24, 2025)
-- WebAuthn/Passkey authentication working
-- Biometric authentication (Touch ID, Face ID, Windows Hello)
-- Auto-lock functionality with activity tracking
-- Zustand state management
-- Beautiful authentication UI with Tailwind CSS
-- Browser compatibility detection
+### Summary
+- Phases 1–4: Completed (authentication, encryption/storage, persistence, CRUD, views).
+- Phase 5: In progress — auto-lock implemented; rich text notes, drag & drop, passkey management, backup/restore and security settings remaining.
+- Phase 6: Pending (testing, documentation, optimization).
 
-### ✅ Phase 2 Completed (September 1, 2025)
-- Encryption utilities implementation
-- File System Access API integration
-- Local encrypted file storage
-- Auto-save mechanism
-
-### ✅ Phase 3 Completed (September 8, 2025)
-- Set up Zustand stores with encrypted persistence
-- Theme management (create, edit, delete)
-- Task management (create, edit, delete)
-- Basic form validations
-- Data persistence testing
-
-### 🔄 Ready for Phase 4
-- Theme-based task view
-- Consolidated view (all tasks)
-- Ongoing tasks view
-- Task filtering and sorting
-- Theme color coding
-- Search functionality
+### Completed dates (record)
+- Phase 1 completed: August 24, 2025
+- Phase 2 completed: September 1, 2025
+- Phase 3 completed: September 8, 2025
+- Phase 4 completed: (completed after Phase 3 — see project timeline)
 
 ---
 
